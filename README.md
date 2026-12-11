@@ -3,6 +3,8 @@
 Threat Intelligence Pipeline for Automated IOC Alerting and Blocking in a Simulated Enterprise Network.
 Capstone Project 1, International School, Duy Tan University.
 
+Project page: https://damwan21.github.io/threatflow/ (served from `docs/` by GitHub Pages).
+
 ThreatFlow moves public threat intelligence to every Windows workstation and blocks the threat there:
 
 1. **OpenCTI** + `connector-threatflow` pull public feeds (Feodo Tracker, Emerging Threats, IPsum, OpenPhish),

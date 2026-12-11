@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThreatFlow · Threat intelligence, enforced on the workstation</title>
+<meta name="description" content="ThreatFlow (C1NE.09, Duy Tan University): an automated pipeline that takes public threat intelligence from OpenCTI through Shuffle SOAR and Wazuh to a blocked connection on a Windows workstation, measured on real malware.">
+<meta property="og:title" content="ThreatFlow · Threat intelligence, enforced on the workstation">
+<meta property="og:description" content="A real malware sample reached its C2 server. 2.7 s later Wazuh raised the alert, 2.9 s after that the address was blocked on the workstation.">
+<meta name="theme-color" content="#f2efea">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Ink and navy on paper (palette shelf), neutrals tinted toward the navy. Two faces split by job:
+   Archivo carries every sentence, IBM Plex Mono every label, id and number. */
+:root {
+  --paper: oklch(0.955 0.006 78);
+  --paper-2: oklch(0.925 0.011 74);
+  --rule: oklch(0.82 0.012 72);
+  --ink: oklch(0.105 0.006 255);
+  --ink-2: oklch(0.40 0.014 255);
+  --ink-3: oklch(0.52 0.012 255);
+  --navy: oklch(0.32 0.075 252);
+  --navy-soft: oklch(0.32 0.075 252 / 0.08);
+  --chrome: oklch(0.24 0.016 255);
+  --sans: "Archivo", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --edge: clamp(20px, 5vw, 72px);
+  --max: 1240px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--sans); }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--navy); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: color 200ms ease-out, text-decoration-color 200ms ease-out; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 2px; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--edge); }
+.mono { font-family: var(--mono); }
+.label { font: 500 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+
+/* ---------- top bar */
+.bar { position: sticky; top: 0; z-index: 10; background: oklch(0.955 0.006 78 / 0.94); border-bottom: 1px solid var(--rule); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+.bar .id { font: 600 13px/1 var(--mono); letter-spacing: 0.06em; color: var(--ink); text-decoration: none; }
+.bar .id span { color: var(--ink-3); font-weight: 400; }
+.bar nav { display: flex; gap: 22px; }
+.bar nav a { font: 500 13px/1 var(--mono); color: var(--ink-2); text-decoration: none; }
+.bar nav a:hover { color: var(--navy); }
+.bar nav .gh { color: var(--navy); }
+@media (max-width: 640px) { .bar nav a:not(.gh) { display: none; } }
+
+/* ---------- opening: type only, one real log line */
+.open { padding-top: clamp(56px, 11vh, 120px); padding-bottom: clamp(48px, 8vh, 96px); }
+.open .label { margin-bottom: 28px; }
+.open h1 { font: 800 clamp(42px, 8vw, 118px)/0.96 var(--sans); letter-spacing: -0.035em; margin: 0; max-width: 15ch; text-wrap: balance; }
+.open h1 em { font-style: normal; color: var(--navy); }
+.open .deck { font-size: clamp(20px, 1.6vw, 22px); line-height: 1.55; color: var(--ink-2); max-width: 58ch; margin: 32px 0 0; }
+.logline { margin-top: 44px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 14px 0; font: 400 13px/1.7 var(--mono); color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.logline b { color: var(--ink); font-weight: 600; }
+.logline .k { color: var(--navy); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; font: 600 14px/1 var(--mono); letter-spacing: 0.02em; text-decoration: none; border: 1px solid var(--ink); border-radius: 3px; color: var(--ink); background: transparent; transition: background 200ms ease-out, color 200ms ease-out, transform 200ms var(--ease); }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--navy); border-color: var(--navy); color: var(--paper); }
+.btn.primary:hover { background: var(--ink); border-color: var(--ink); }
+
+/* ---------- section scaffold */
+section { padding: clamp(64px, 10vh, 120px) 0; border-top: 1px solid var(--rule); }
+.head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: clamp(32px, 5vh, 56px); max-width: 64ch; }
+.head h2 { font: 700 clamp(28px, 3.6vw, 46px)/1.08 var(--sans); letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
+.head p { margin: 0; color: var(--ink-2); font-size: 20px; }
+
+/* ---------- signature: the 08 Nov run drawn to scale */
+.run { display: grid; gap: 36px; }
+.scale { position: relative; }
+.axis { position: relative; height: 22px; margin-left: var(--lab); border-bottom: 1px solid var(--ink); }
+.axis span { position: absolute; bottom: 4px; transform: translateX(-50%); white-space: nowrap; font: 400 12px/1 var(--mono); color: var(--ink-3); }
+.axis span:last-child { transform: translateX(-100%); }
+.axis span:first-child { transform: none; }
+.axis span::after { content: ""; position: absolute; left: 50%; top: 16px; width: 1px; height: 5px; background: var(--ink); }
+.tl { --lab: 210px; }
+.row { display: grid; grid-template-columns: var(--lab) 1fr; align-items: center; min-height: 64px; border-bottom: 1px solid var(--rule); }
+.row .who { font: 500 13px/1.35 var(--mono); color: var(--ink); padding-right: 16px; }
+.row .who small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }
+.lane { position: relative; height: 64px; }
+.seg { position: absolute; top: 24px; height: 16px; transform-origin: left center; transition: transform 1200ms var(--ease); }
+.seg.detect { background: var(--ink); }
+.seg.block { background: var(--navy); }
+.seg.block.late { background: repeating-linear-gradient(135deg, var(--navy) 0 6px, oklch(0.42 0.07 252) 6px 12px); }
+.tick { position: absolute; top: 14px; width: 1px; height: 36px; background: var(--ink); }
+.tag { position: absolute; top: 44px; transform: translateX(-50%); font: 600 12px/1 var(--mono); color: var(--ink); white-space: nowrap; transition: opacity 200ms ease-out 600ms; }
+.tag.up { top: 2px; }
+.tag.l { transform: none; }
+.tag.r { transform: translateX(-100%); }
+.target { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--ink-3); }
+.target b { position: absolute; top: 2px; left: 6px; font: 500 12px/1 var(--mono); color: var(--ink-3); white-space: nowrap; }
+.js .run:not(.on) .seg { transform: scaleX(0); }
+.js .run:not(.on) .tag { opacity: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 26px; font: 400 12px/1.4 var(--mono); color: var(--ink-2); }
+.legend i { display: inline-block; width: 22px; height: 10px; margin-right: 8px; vertical-align: -1px; }
+.ttl { display: grid; grid-template-columns: var(--lab) 1fr; align-items: center; gap: 0; margin-top: 10px; }
+.ttl .bar900 { position: relative; height: 14px; background: var(--paper-2); border: 1px solid var(--rule); }
+.ttl .bar900 > i { position: absolute; inset: 0; background: oklch(0.32 0.075 252 / 0.28); border-right: 2px solid var(--navy); transform-origin: left; transition: transform 1200ms var(--ease) 200ms; }
+.js .run:not(.on) .bar900 > i { transform: scaleX(0); }
+.ttl .note { font: 400 12px/1.5 var(--mono); color: var(--ink-2); margin-top: 8px; grid-column: 2; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
+.facts > div { padding: 18px 20px 4px 0; }
+.facts > div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+.facts .v { font: 600 clamp(26px, 3vw, 36px)/1.1 var(--mono); letter-spacing: -0.02em; }
+.facts .d { font-size: 15px; color: var(--ink-2); margin-top: 6px; }
+@media (max-width: 760px) {
+  .tl { --lab: 0px; }
+  .row { grid-template-columns: 1fr; padding-top: 12px; }
+  .row .who { padding: 0; }
+  .ttl { grid-template-columns: 1fr; }
+  .ttl .note { grid-column: 1; }
+  .facts { grid-template-columns: 1fr; }
+  .target b { display: none; }
+  .tag { font-size: 11px; }
+  .facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+}
+
+/* ---------- pipeline: seven ordered steps, keyed by their story ids */
+.flow { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+.steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.steps .n { font: 600 13px/1.6 var(--mono); color: var(--navy); }
+.steps h3 { margin: 0; font: 600 20px/1.3 var(--sans); }
+.steps p { grid-column: 2; margin: 0; font-size: 15px; color: var(--ink-2); }
+.steps .ids { grid-column: 2; font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
+.diagram { position: sticky; top: 84px; background: oklch(0.985 0.003 78); border: 1px solid var(--rule); padding: 12px; }
+@media (max-width: 900px) { .flow { grid-template-columns: 1fr; } .diagram { position: static; } }
+
+/* ---------- real screens in window chrome */
+.win { background: var(--chrome); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 var(--rule), 0 18px 40px -24px oklch(0.105 0.006 255 / 0.45); }
+.win .chrome { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 14px; color: oklch(0.86 0.01 255); font: 500 12px/1 var(--mono); }
+.win .dots { display: flex; gap: 6px; }
+.win .dots i { width: 9px; height: 9px; border-radius: 50%; background: oklch(0.42 0.012 255); }
+.win .chrome .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win .chrome .t b { color: oklch(0.97 0.005 78); font-weight: 600; }
+.win img { width: 100%; transition: transform 400ms var(--ease); }
+.win:hover img { transform: scale(1.012); }
+.screens { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
+.screens .lead { grid-column: 1 / -1; }
+.screens .half { grid-column: span 6; }
+.screens .wide { grid-column: span 7; }
+.screens .narrow { grid-column: span 5; }
+@media (max-width: 820px) { .screens .half, .screens .wide, .screens .narrow { grid-column: 1 / -1; } }
+
+/* ---------- ledger: measured values, each keyed by the requirement it answers */
+.ledger { width: 100%; border-collapse: collapse; font-size: 17px; }
+.ledger th, .ledger td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--rule); }
+.ledger thead th { font: 500 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--ink); }
+.ledger td.id { font: 600 13px/1.6 var(--mono); color: var(--navy); white-space: nowrap; width: 1%; }
+.ledger td.m { font: 500 15px/1.5 var(--mono); white-space: nowrap; }
+.ledger .miss { color: var(--ink); text-decoration: underline wavy oklch(0.55 0.12 30); text-underline-offset: 4px; }
+@media (max-width: 700px) {
+  .ledger thead { display: none; }
+  .ledger tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .ledger td { border: 0; padding: 0; }
+  .ledger td.what { grid-column: 2; }
+  .ledger td.m { grid-column: 2; white-space: normal; }
+}
+
+/* ---------- limits and team */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 5vw, 80px); }
+.limits { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.limits li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
+.limits li b { font: 600 13px/1.6 var(--mono); color: var(--navy); }
+.team { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.team li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.team .nm { font: 600 17px/1.4 var(--sans); }
+.team .rl { font: 400 12px/1.5 var(--mono); color: var(--ink-3); text-align: right; }
+.stack { margin-top: 28px; font: 400 13px/2 var(--mono); color: var(--ink-2); }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } .team li { flex-direction: column; gap: 2px; } .team .rl { text-align: left; } }
+
+footer { border-top: 1px solid var(--ink); padding: 36px 0 56px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font: 400 12px/1.6 var(--mono); color: var(--ink-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; }
+  .js .run:not(.on) .seg, .js .run:not(.on) .bar900 > i { transform: none; }
+  .js .run:not(.on) .tag { opacity: 1; }
+}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="id" href="#top">THREATFLOW <span>/ C1NE.09</span></a>
+    <nav aria-label="Sections">
+      <a href="#run">The run</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#screens">Screens</a>
+      <a href="#numbers">Numbers</a>
+      <a class="gh" href="https://github.com/damwan21/threatflow">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap open">
+    <p class="label">Capstone Project 1 · Duy Tan University · 2026</p>
+    <h1>Public threat intelligence, <em>enforced on the workstation</em> in seconds.</h1>
+    <p class="deck">ThreatFlow collects indicators of compromise from public feeds, scores them in OpenCTI, ships them through Shuffle SOAR to Wazuh, and blocks the connection on every Windows workstation the moment one of them touches a known threat.</p>
+    <div class="logline" role="note" aria-label="A real alert from the 08 Nov 2026 run">
+      <b>2026-11-08 16:10:56</b>&nbsp; DESKTOP-DU5Q8PB &nbsp;<span class="k">100200 L12</span>&nbsp; IOC match: ed91e797….exe → 203.202.232.26:14641 &nbsp;<b>[detect 2.7s]</b>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="#run">See the measured run ↓</a>
+      <a class="btn" href="https://github.com/damwan21/threatflow">Source on GitHub ↗</a>
+    </div>
+  </div>
+
+  <section id="run">
+    <div class="wrap">
+      <div class="head">
+        <span class="label">08 Nov 2026 · real malware sample · isolated lab VMs</span>
+        <h2>A real sample reached for its C2 server. Five seconds later it was cut off.</h2>
+        <p>Times are read from the Sysmon event and the Wazuh alerts, not estimated. Both hosts ran the same sample (SHA-256 ed91e797…f7943ae89); its C2 address had been entered in OpenCTI as an indicator.</p>
+      </div>
+
+      <div class="run tl" id="runchart">
+        <div class="scale">
+          <div class="axis" aria-hidden="true">
+            <span style="left:0%">0 s</span><span style="left:14.286%">2</span><span style="left:28.571%">4</span><span style="left:42.857%">6</span><span style="left:57.143%">8</span><span style="left:71.429%">10</span><span style="left:85.714%">12</span><span style="left:100%">14 s</span>
+          </div>
+
+          <div class="row">
+            <div class="who">DESKTOP-DU5Q8PB<small>Sysmon Event 3 at 16:10:54.071</small></div>
+            <div class="lane" role="img" aria-label="Alert after 2.7 seconds, firewall block 2.9 seconds after the alert, 5.6 seconds in total.">
+              <div class="target" style="left:90.80%"></div>
+              <div class="seg detect" style="left:0;width:19.371%"></div>
+              <div class="seg block" style="left:19.371%;width:20.971%"></div>
+              <div class="tick" style="left:19.371%"></div>
+              <div class="tick" style="left:40.343%"></div>
+              <div class="tag up" style="left:19.371%">alert +2.7 s</div>
+              <div class="tag" style="left:40.343%">blocked +2.9 s</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="who">DESKTOP-B90A8LN<small>Sysmon Event 3 at 16:45:16.116</small></div>
+            <div class="lane" role="img" aria-label="Alert after 0.8 seconds, firewall block 12.2 seconds after the alert, above the 10 second target.">
+              <div class="target" style="left:77.15%"><b>QA03: alert + 10 s</b></div>
+              <div class="seg detect" style="left:0;width:5.721%"></div>
+              <div class="seg block late" style="left:5.721%;width:87.379%"></div>
+              <div class="tick" style="left:5.721%"></div>
+              <div class="tick" style="left:93.100%"></div>
+              <div class="tag up l" style="left:0%">alert +0.8 s</div>
+              <div class="tag r" style="left:93.1%">blocked +12.2 s, over target</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:var(--ink)"></i>Sysmon event → Wazuh alert (MON-02, QA02)</span>
+          <span><i style="background:var(--navy)"></i>Alert → firewall rule applied (ENF-01, QA03)</span>
+          <span><i style="border-left:1px dashed var(--ink-3);width:1px;height:14px"></i>QA03 limit: alert + 10 s</span>
+        </div>
+
+        <div class="ttl">
+          <div class="label">Block held</div>
+          <div>
+            <div class="bar900" role="img" aria-label="The block on 203.202.232.26 was removed automatically after 900 seconds."><i></i></div>
+            <p class="note">0 → 900 s. Removed automatically at 16:26:00, 900 s after it was applied (ENF-04). Drawn on its own scale: 900 s would not fit on the one above.</p>
+          </div>
+        </div>
+
+        <div class="facts">
+          <div><div class="v">2.7 s</div><div class="d">from the sample's connection to a level-12 alert with process, PID and user.</div></div>
+          <div><div class="v">+2.9 s</div><div class="d">for the workstation to block the C2 address inbound and outbound.</div></div>
+          <div><div class="v">900 s</div><div class="d">later the block expires by itself, so a wrong indicator heals without anyone touching the host.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pipeline">
+    <div class="wrap">
+      <div class="head">
+        <span class="label">Seven steps, no analyst in the loop</span>
+        <h2>From a public feed to a firewall rule on the endpoint.</h2>
+      </div>
+      <div class="flow">
+        <ol class="steps">
+          <li><span class="n">01</span><h3>Pull indicators</h3><p>A custom OpenCTI connector pulls Feodo Tracker, Emerging Threats, IPsum and OpenPhish every hour, normalises, deduplicates and scores each indicator.</p><span class="ids">ING-01 · ING-02 · ING-03 · ING-04</span></li>
+          <li><span class="n">02</span><h3>Trigger on what matters</h3><p>A new indicator with a Threat Score of 70 or higher fires a webhook to Shuffle SOAR; a 5-minute schedule reconciles the rest.</p><span class="ids">DIS-01</span></li>
+          <li><span class="n">03</span><h3>Turn intel into rules</h3><p>Shuffle drops allowlisted and private addresses, writes the CDB lists and reloads Wazuh without a restart.</p><span class="ids">DIS-02 · DIS-03</span></li>
+          <li><span class="n">04</span><h3>Sync the fleet</h3><p>Every workstation in the threatflow agent group receives its configuration over the encrypted agent channel.</p><span class="ids">DIS-04</span></li>
+          <li><span class="n">05</span><h3>Watch the endpoint</h3><p>Sysmon records process creation, network connections and DNS queries, plus registry and startup changes.</p><span class="ids">MON-01</span></li>
+          <li><span class="n">06</span><h3>Match and respond</h3><p>Rules 100200 and 100201 match connections and DNS queries; rule 100220 flags programs started from user folders. Active Response blocks the IP, sinkholes the domain, kills and quarantines the process.</p><span class="ids">MON-02 · ENF-01 · ENF-02</span></li>
+          <li><span class="n">07</span><h3>Report and expire</h3><p>Every result returns to the Wazuh dashboard; every block lifts after 900 s, and the SOC can block or unblock any indicator on demand.</p><span class="ids">ENF-03 · ENF-04 · OPS-01</span></li>
+        </ol>
+        <figure class="diagram" style="margin:0">
+          <img src="img/architecture.webp" width="1600" height="1565" loading="lazy" alt="ThreatFlow architecture: public CTI feeds into OpenCTI, a webhook to Shuffle SOAR, CDB lists on the Wazuh manager, and Sysmon, the Wazuh agent and the enforcement script on each Windows workstation.">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <div class="head">
+        <span class="label">Captured from the running system · 11 Dec 2026</span>
+        <h2>The real screens, not mock-ups.</h2>
+      </div>
+      <div class="screens">
+        <figure class="win lead" style="margin:0">
+          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>Wazuh</b> · Threat Hunting · the 08 Nov run, rules 100200 → 100210</span></div>
+          <img src="img/wazuh-run-nov08.webp" width="1600" height="955" loading="lazy" alt="Wazuh Threat Hunting showing the 08 Nov 2026 alerts: IOC match on two hosts, firewall block of 203.202.232.26, and the automatic unblock.">
+        </figure>
+        <figure class="win wide" style="margin:0">
+          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>OpenCTI</b> · Indicators labelled threatflow-ip / threatflow-domain</span></div>
+          <img src="img/opencti-indicators.webp" width="1600" height="955" loading="lazy" alt="OpenCTI indicator list with ThreatFlow labels, about 21,500 indicators.">
+        </figure>
+        <figure class="win narrow" style="margin:0">
+          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>Shuffle</b> · "ThreatFlow IOC Sync" runs</span></div>
+          <img src="img/shuffle-runs.webp" width="1600" height="955" loading="lazy" alt="Shuffle workflow execution history, a reconciliation run every five minutes.">
+        </figure>
+        <figure class="win half" style="margin:0">
+          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>OpenCTI</b> · one indicator with its score explained</span></div>
+          <img src="img/opencti-indicator.webp" width="1600" height="955" loading="lazy" alt="An OpenCTI indicator whose description shows its sources and how its Threat Score was computed.">
+        </figure>
+        <figure class="win half" style="margin:0">
+          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>Wazuh</b> · the ThreatFlow rule set on the manager</span></div>
+          <img src="img/wazuh-rules.webp" width="1600" height="955" loading="lazy" alt="Wazuh rules list filtered on ThreatFlow: 100200, 100201, 100210 to 100212 and the behaviour and persistence rules 100220 to 100224.">
+        </figure>
+        <figure class="win lead" style="margin:0">
+          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>tf.py</b> · 11 Dec, rule 100220 on two more real samples</span></div>
+          <img src="img/tf-alerts-dec11.webp" width="1600" height="261" loading="lazy" alt="Terminal output of tf.py alerts: rule 100220 flagging real samples started from the Downloads folder on OPREKIN-PC and QUOCDAT.">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="numbers">
+    <div class="wrap">
+      <div class="head">
+        <span class="label">Targets from the requirement document, values from the logs</span>
+        <h2>What was promised, and what was measured.</h2>
+      </div>
+      <table class="ledger">
+        <thead><tr><th>ID</th><th>Requirement</th><th>Measured</th></tr></thead>
+        <tbody>
+          <tr><td class="id">QA01</td><td class="what">An indicator created in OpenCTI reaches the Wazuh lists within 180 s.</td><td class="m">75–123 s</td></tr>
+          <tr><td class="id">QA02</td><td class="what">Median time from the endpoint event to the alert is 10 s or less.</td><td class="m">2.7 s · 0.8 s</td></tr>
+          <tr><td class="id">QA03</td><td class="what">Median time from the alert to an applied block is 10 s or less.</td><td class="m">2.9 s · <span class="miss">12.2 s</span></td></tr>
+          <tr><td class="id">ENF-04</td><td class="what">Every block removes itself after 900 s.</td><td class="m">900 s</td></tr>
+          <tr><td class="id">MON-02</td><td class="what">Behaviour rule 100220 flags a program started from a user folder.</td><td class="m">9 alerts, 2 real samples</td></tr>
+          <tr><td class="id">ING-01</td><td class="what">Indicators collected and scored in OpenCTI.</td><td class="m">21,494</td></tr>
+          <tr><td class="id">DIS-03</td><td class="what">Indicators distributed to the endpoints as CDB lists.</td><td class="m">1,206 IP · 16,534 domain</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="team">
+    <div class="wrap two">
+      <div>
+        <div class="head" style="margin-bottom:28px">
+          <span class="label">Known limits, stated</span>
+          <h2>What it does not do.</h2>
+        </div>
+        <ul class="limits">
+          <li><b>TC01</b>Matching runs on the Wazuh manager: a workstation that loses its agent connection gets no detection.</li>
+          <li><b>TC02</b>Malware that brings its own DNS-over-HTTPS client hides its DNS queries; only the IP path remains.</li>
+          <li><b>TC03</b>File-hash indicators are stored in OpenCTI but not matched on the endpoint yet.</li>
+          <li><b>TC04</b>Enforcement targets Windows 10 and 11.</li>
+          <li><b>R6</b>The management interfaces must sit behind a VPN or TLS proxy before production use.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="head" style="margin-bottom:28px">
+          <span class="label">Team C1NE.09</span>
+          <h2>Who built it.</h2>
+        </div>
+        <ul class="team">
+          <li><span class="nm">Huỳnh Đông Quang</span><span class="rl">Leader · SOAR and integration</span></li>
+          <li><span class="nm">Lê Công Thái Bảo</span><span class="rl">CTI and OpenCTI</span></li>
+          <li><span class="nm">Trần Đức Trọng</span><span class="rl">Wazuh, Sysmon, malware lab</span></li>
+          <li><span class="nm">Nguyễn Quốc Đạt</span><span class="rl">Enforcement and testing</span></li>
+          <li><span class="nm">MSc. Trần Bàn Thạch</span><span class="rl">Mentor</span></li>
+        </ul>
+        <p class="stack">OpenCTI 7 · Shuffle SOAR · Wazuh 4.14.9 · Sysmon · PowerShell · Python · Docker Compose</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ThreatFlow · Capstone Project 1 · International School, Duy Tan University</span>
+    <a href="https://github.com/damwan21/threatflow">github.com/damwan21/threatflow</a>
+  </div>
+</footer>
+
+<script>
+/* The one long hold: the run chart draws once when it enters the view. Without JS, or with reduced
+   motion, the bars are simply there. */
+(function () {
+  var run = document.getElementById('runchart');
+  if (!run) return;
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { run.classList.add('on'); return; }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { run.classList.add('on'); io.disconnect(); } });
+  }, { threshold: 0.35 });
+  io.observe(run);
+})();
+</script>
+</body>
+</html>
