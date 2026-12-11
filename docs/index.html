@@ -172,8 +172,41 @@ section { padding: clamp(64px, 10vh, 120px) 0; border-top: 1px solid var(--rule)
 .steps h3 { margin: 0; font: 600 20px/1.3 var(--sans); }
 .steps p { grid-column: 2; margin: 0; font-size: 15px; color: var(--ink-2); }
 .steps .ids { grid-column: 2; font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
-.diagram { position: sticky; top: 84px; background: oklch(0.985 0.003 78); border: 1px solid var(--rule); padding: 12px; }
-@media (max-width: 900px) { .flow { grid-template-columns: 1fr; } .diagram { position: static; } }
+.diagram { position: sticky; top: 84px; background: oklch(0.975 0.004 78); border: 1px solid var(--ink); padding: 0; margin: 0; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram .bx { fill: var(--paper); stroke: var(--ink-3); stroke-width: 1; transition: fill 200ms ease-out, stroke 200ms ease-out; }
+.diagram .lit .bx { fill: oklch(0.32 0.075 252 / 0.09); stroke: var(--navy); stroke-width: 2; }
+.diagram .hit .bx { fill: oklch(0.58 0.17 30 / 0.10); stroke: oklch(0.50 0.15 30); stroke-width: 2; }
+.diagram .t1 { font: 600 15px var(--sans); fill: var(--ink); }
+.diagram .t2 { font: 400 11px var(--mono); fill: var(--ink-2); }
+.diagram .t3 { font: 500 10px var(--mono); fill: var(--ink-3); letter-spacing: 0.06em; }
+.diagram .wire { fill: none; stroke: var(--rule); stroke-width: 1.5; }
+.diagram .wire.ev { stroke-dasharray: 4 4; }
+.diagram .flowing { stroke: var(--navy); stroke-width: 2; }
+.diagram .flowing.ev { stroke: var(--ink); }
+.diagram .flowing.ar { stroke: oklch(0.50 0.15 30); }
+.diagram .pk { fill: var(--navy); }
+.diagram .pk.ev { fill: var(--ink); }
+.diagram .pk.ar { fill: oklch(0.50 0.15 30); }
+.diagram .badge { opacity: 0; transition: opacity 200ms ease-out; }
+.diagram .badge.on { opacity: 1; }
+.diagram .badge rect { fill: oklch(0.50 0.15 30); }
+@media (max-width: 600px) {
+  .diagram .t1 { font-size: 21px; }
+  .diagram .t2 { font-size: 15.5px; }
+  .diagram .t3, .diagram .role { display: none; }
+  .diagram .nodes text.t2 { transform: translateY(-6px); }
+  #n-cti .t2, #n-soar .t2, #n-wz .t2 { display: none; }
+  #n-cti .t1, #n-soar .t1, #n-wz .t1 { transform: translateY(12px); }
+  .diagram .badge text { font-size: 13px; }
+}
+.diagram .badge text { font: 600 10px var(--mono); fill: var(--paper); letter-spacing: 0.06em; }
+.diagram figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--rule); font: 500 13px/1.4 var(--mono); color: var(--ink); min-height: 46px; }
+.diagram figcaption span:last-child { color: var(--ink-3); font-weight: 400; white-space: nowrap; }
+.steps li { transition: background 200ms ease-out; }
+.steps li.now { background: oklch(0.32 0.075 252 / 0.07); }
+.steps li.now .n { color: var(--paper); background: var(--navy); border-radius: 2px; text-align: center; align-self: start; }
+@media (max-width: 900px) { .flow { grid-template-columns: 1fr; } .diagram { position: static; order: -1; } }
 
 /* ---------- real screens in window chrome */
 .win { background: var(--chrome); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 var(--rule), 0 18px 40px -24px oklch(0.105 0.006 255 / 0.45); }
@@ -360,8 +393,39 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           <li><span class="n">06</span><h3>Match and respond</h3><p>Rules 100200 and 100201 match connections and DNS queries; rule 100220 flags programs started from user folders. Active Response blocks the IP, sinkholes the domain, kills and quarantines the process.</p><span class="ids">MON-02 · ENF-01 · ENF-02</span></li>
           <li><span class="n">07</span><h3>Report and expire</h3><p>Every result returns to the Wazuh dashboard; every block lifts after 900 s, and the SOC can block or unblock any indicator on demand.</p><span class="ids">ENF-03 · ENF-04 · OPS-01</span></li>
         </ol>
-        <figure class="diagram" style="margin:0">
-          <img src="img/architecture.webp" width="1600" height="1565" loading="lazy" alt="ThreatFlow architecture: public CTI feeds into OpenCTI, a webhook to Shuffle SOAR, CDB lists on the Wazuh manager, and Sysmon, the Wazuh agent and the enforcement script on each Windows workstation.">
+        <figure class="diagram" id="diagram" aria-label="ThreatFlow pipeline, animated: public feeds into OpenCTI, a webhook to Shuffle SOAR, CDB lists on the Wazuh manager, the Windows workstations, and back: Sysmon event, alert, firewall block.">
+          <svg viewBox="0 0 560 640" role="img" aria-hidden="true">
+            <g class="wires">
+              <path id="w-f0" class="wire" d="M79 64 C79 100 250 96 262 130"/>
+              <path id="w-f1" class="wire" d="M213 64 C213 96 270 100 272 130"/>
+              <path id="w-f2" class="wire" d="M347 64 C347 96 290 100 288 130"/>
+              <path id="w-f3" class="wire" d="M481 64 C481 100 310 96 298 130"/>
+              <path id="w-cs" class="wire" d="M280 196 V248"/>
+              <path id="w-sw" class="wire" d="M280 314 V366"/>
+              <path id="w-e0" class="wire" d="M250 432 C250 470 98 470 98 512"/>
+              <path id="w-e1" class="wire" d="M280 432 V512"/>
+              <path id="w-e2" class="wire" d="M310 432 C310 470 462 470 462 512"/>
+              <path id="w-up" class="wire ev" d="M40 512 V399 H140"/>
+              <path id="w-ar" class="wire ev" d="M140 420 H70 V512"/>
+            </g>
+            <g class="nodes">
+              <g id="n-f0"><rect class="bx" x="16" y="16" width="126" height="48"/><text class="t3" x="79" y="36" text-anchor="middle">FEED</text><text class="t2" x="79" y="53" text-anchor="middle">Feodo Tracker</text></g>
+              <g id="n-f1"><rect class="bx" x="150" y="16" width="126" height="48"/><text class="t3" x="213" y="36" text-anchor="middle">FEED</text><text class="t2" x="213" y="53" text-anchor="middle">ET Open</text></g>
+              <g id="n-f2"><rect class="bx" x="284" y="16" width="126" height="48"/><text class="t3" x="347" y="36" text-anchor="middle">FEED</text><text class="t2" x="347" y="53" text-anchor="middle">IPsum</text></g>
+              <g id="n-f3"><rect class="bx" x="418" y="16" width="126" height="48"/><text class="t3" x="481" y="36" text-anchor="middle">FEED</text><text class="t2" x="481" y="53" text-anchor="middle">OpenPhish</text></g>
+              <g id="n-cti"><rect class="bx" x="140" y="130" width="280" height="66"/><text class="t1" x="280" y="158" text-anchor="middle">OpenCTI 7</text><text class="t2" x="280" y="179" text-anchor="middle">normalise · dedupe · Threat Score</text></g>
+              <g id="n-soar"><rect class="bx" x="140" y="248" width="280" height="66"/><text class="t1" x="280" y="276" text-anchor="middle">Shuffle SOAR</text><text class="t2" x="280" y="297" text-anchor="middle">score ≥ 70 · allowlist · write CDB</text></g>
+              <g id="n-wz"><rect class="bx" x="140" y="366" width="280" height="66"/><text class="t1" x="280" y="394" text-anchor="middle">Wazuh manager</text><text class="t2" x="280" y="415" text-anchor="middle">CDB lists · rules 100200/201</text></g>
+              <g id="n-h0"><rect class="bx" x="16" y="512" width="164" height="76"/><text class="t3" x="98" y="534" text-anchor="middle">WINDOWS</text><text class="t2" x="98" y="554" text-anchor="middle">DESKTOP-DU5Q8PB</text><text class="t2 role" x="98" y="572" text-anchor="middle">Sysmon · agent · block</text></g>
+              <g id="n-h1"><rect class="bx" x="198" y="512" width="164" height="76"/><text class="t3" x="280" y="534" text-anchor="middle">WINDOWS</text><text class="t2" x="280" y="554" text-anchor="middle">DESKTOP-B90A8LN</text><text class="t2 role" x="280" y="572" text-anchor="middle">Sysmon · agent · block</text></g>
+              <g id="n-h2"><rect class="bx" x="380" y="512" width="164" height="76"/><text class="t3" x="462" y="534" text-anchor="middle">WINDOWS</text><text class="t2" x="462" y="554" text-anchor="middle">OPREKIN-PC</text><text class="t2 role" x="462" y="572" text-anchor="middle">Sysmon · agent · block</text></g>
+              <g class="badge" id="b-match"><rect x="436" y="380" width="78" height="20" rx="2"/><text x="475" y="394" text-anchor="middle">ALERT L12</text></g>
+              <g class="badge" id="b-block"><rect x="52" y="598" width="92" height="20" rx="2"/><text x="98" y="612" text-anchor="middle">BLOCKED</text></g>
+              <g class="badge" id="b-ttl"><text x="152" y="612" style="fill:var(--ink-3);font-weight:500">TTL 900 s</text></g>
+            </g>
+            <g id="packets"></g>
+          </svg>
+          <figcaption><span id="dcap">ThreatFlow pipeline</span><span id="dnum"></span></figcaption>
         </figure>
       </div>
     </div>
@@ -393,10 +457,6 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         <figure class="win half" style="margin:0">
           <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>Wazuh</b> · the ThreatFlow rule set on the manager</span></div>
           <img src="img/wazuh-rules.webp" width="1600" height="955" loading="lazy" alt="Wazuh rules list filtered on ThreatFlow: 100200, 100201, 100210 to 100212 and the behaviour and persistence rules 100220 to 100224.">
-        </figure>
-        <figure class="win lead" style="margin:0">
-          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>tf.py</b> · 11 Dec, rule 100220 on two more real samples</span></div>
-          <img src="img/tf-alerts-dec11.webp" width="1600" height="261" loading="lazy" alt="Terminal output of tf.py alerts: rule 100220 flagging real samples started from the Downloads folder on OPREKIN-PC and QUOCDAT.">
         </figure>
       </div>
     </div>
@@ -510,6 +570,73 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       })(t0);
     }, 0.6);
   });
+
+
+  /* Pipeline diagram: one indicator travels the real path; the step it is on lights in the list. */
+  (function () {
+    var fig = document.getElementById('diagram'); if (!fig) return;
+    var NS = 'http://www.w3.org/2000/svg', layer = document.getElementById('packets');
+    var steps = document.querySelectorAll('.steps li'), cap = document.getElementById('dcap'), num = document.getElementById('dnum');
+    var $ = function (id) { return document.getElementById(id); };
+    var P = [
+      { step: 0, ms: 1500, cap: 'Feeds publish indicators', wires: ['w-f0','w-f1','w-f2','w-f3'], lit: ['n-f0','n-f1','n-f2','n-f3'], to: 'n-cti' },
+      { step: 1, ms: 1100, cap: 'Score ≥ 70 fires the webhook', wires: ['w-cs'], lit: ['n-cti'], to: 'n-soar' },
+      { step: 2, ms: 1100, cap: 'CDB list written, Wazuh reloads', wires: ['w-sw'], lit: ['n-soar'], to: 'n-wz' },
+      { step: 3, ms: 1300, cap: 'Every agent in the group syncs', wires: ['w-e0','w-e1','w-e2'], lit: ['n-wz'], to: ['n-h0','n-h1','n-h2'] },
+      { step: 4, ms: 1000, cap: 'Sysmon: a process reaches the IOC', wires: [], hit: ['n-h0'] },
+      { step: 5, ms: 1200, cap: 'Rule 100200 matches, alert L12', wires: ['w-up'], kind: 'ev', hit: ['n-h0'], to: 'n-wz', badge: 'b-match' },
+      { step: 6, ms: 1200, cap: 'Firewall in + out, lifts after 900 s', wires: ['w-ar'], kind: 'ar', lit: ['n-wz'], to: 'n-h0', badge: ['b-block','b-ttl'], hold: 2200 }
+    ];
+    var all = fig.querySelectorAll('.nodes > g'), wires = fig.querySelectorAll('.wire');
+    function clear() {
+      all.forEach(function (g) { g.classList.remove('lit', 'hit'); });
+      wires.forEach(function (w) { w.classList.remove('flowing', 'ar'); });
+      fig.querySelectorAll('.badge').forEach(function (b) { b.classList.remove('on'); });
+      layer.textContent = '';
+    }
+    function show(k, ph) {
+      steps.forEach(function (li, i) { li.classList.toggle('now', i === ph.step); });
+      cap.textContent = ph.cap; num.textContent = String(ph.step + 1).padStart(2, '0') + ' / 07';
+      fig.querySelectorAll('.lit').forEach(function (g) { g.classList.remove('lit'); });
+      (ph.lit || []).forEach(function (id) { $(id).classList.add('lit'); });
+      (ph.hit || []).forEach(function (id) { $(id).classList.add('hit'); });
+      ph.wires.forEach(function (id) { var w = $(id); w.classList.add('flowing'); if (ph.kind === 'ar') w.classList.add('ar'); });
+      if (ph.kind !== 'ev' && ph.kind !== 'ar' && k > 0) fig.querySelectorAll('.flowing').forEach(function (w) { if (ph.wires.indexOf(w.id) < 0 && !w.classList.contains('ev')) w.classList.remove('flowing'); });
+    }
+    var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, running = false, timer = 0, raf = 0;
+    function phase(k) {
+      if (!running) return;
+      if (k === 0) clear();
+      if (k >= P.length) { timer = setTimeout(function () { phase(0); }, 1400); return; }
+      var ph = P[k]; show(k, ph);
+      var dots = ph.wires.map(function (id) {
+        var c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 6); c.setAttribute('class', 'pk ' + (ph.kind || ''));
+        layer.appendChild(c); return { c: c, path: $(id), len: $(id).getTotalLength() };
+      });
+      var t0 = performance.now();
+      (function tick(now) {
+        var p = Math.min(1, (now - t0) / ph.ms), e = ease(p);
+        dots.forEach(function (d) { var pt = d.path.getPointAtLength(d.len * e); d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y); });
+        if (p < 1) { raf = requestAnimationFrame(tick); return; }
+        dots.forEach(function (d) { d.c.remove(); });
+        [].concat(ph.to || []).forEach(function (id) { $(id).classList.add('lit'); });
+        [].concat(ph.badge || []).forEach(function (id) { $(id).classList.add('on'); });
+        timer = setTimeout(function () { phase(k + 1); }, ph.hold || 250);
+      })(t0);
+    }
+    if (reduce) {
+      ['n-cti','n-soar','n-wz','n-h0','n-h1','n-h2'].forEach(function (id) { $(id).classList.add('lit'); });
+      cap.textContent = 'Feeds → OpenCTI → Shuffle → Wazuh → workstations, and back as a block'; return;
+    }
+    if (!('IntersectionObserver' in window)) { running = true; return phase(0); }
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && !running) { running = true; phase(0); }
+        else if (!e.isIntersecting && running) { running = false; clearTimeout(timer); cancelAnimationFrame(raf); clear(); steps.forEach(function (li) { li.classList.remove('now'); }); }
+      });
+    }, { threshold: 0.3 }).observe(fig);
+  })();
 
   /* The replay: the 08 Nov run played back at the speed it happened. The clock, the bars and the log
      are driven by one timestamp, so every frame shows the same instant. */
