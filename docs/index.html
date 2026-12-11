@@ -99,7 +99,7 @@ section { padding: clamp(64px, 10vh, 120px) 0; border-top: 1px solid var(--rule)
 .target { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--ink-3); }
 .target b { position: absolute; top: 2px; left: 6px; font: 500 12px/1 var(--mono); color: var(--ink-3); white-space: nowrap; }
 .js .run:not(.on) .seg { transform: scaleX(0); }
-.js .run:not(.on) .tag { opacity: 0; }
+.js .run:not(.on):not(.armed) .tag { opacity: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 26px; font: 400 12px/1.4 var(--mono); color: var(--ink-2); }
 .legend i { display: inline-block; width: 22px; height: 10px; margin-right: 8px; vertical-align: -1px; }
 .ttl { display: grid; grid-template-columns: var(--lab) 1fr; align-items: center; gap: 0; margin-top: 10px; }
@@ -122,6 +122,46 @@ section { padding: clamp(64px, 10vh, 120px) 0; border-top: 1px solid var(--rule)
   .target b { display: none; }
   .tag { font-size: 11px; }
   .facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+}
+
+
+/* ---------- word mask rise (SplitText port, React Bits): headings rise out of their own line box */
+.js .split .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.js .split .w > span { display: inline-block; transform: translateY(108%); transition: transform 1000ms var(--ease); transition-delay: calc(var(--i) * 55ms); }
+.js .split.in .w > span { transform: none; }
+
+/* ---------- replay console: the 08 Nov run, played back in real time */
+.replay { border: 1px solid var(--ink); background: oklch(0.975 0.004 78); }
+.replay .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+.replay .clock { font: 600 clamp(30px, 4.6vw, 52px)/1 var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.replay .clock small { font-size: 0.42em; font-weight: 500; color: var(--ink-3); letter-spacing: 0; margin-left: 6px; }
+.replay .state { font: 500 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.replay .state b { color: var(--navy); }
+.replay .state i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); margin-right: 8px; vertical-align: 0; }
+.run.live .replay .state i { background: oklch(0.58 0.17 30); animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.replay button { font: 600 13px/1 var(--mono); height: 38px; padding: 0 14px; border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 3px; cursor: pointer; transition: background 200ms ease-out, color 200ms ease-out, transform 160ms var(--ease); }
+.replay button:hover { background: var(--ink); color: var(--paper); }
+.replay button:active { transform: scale(0.97); }
+.log { list-style: none; margin: 0; padding: 10px 18px 14px; font: 400 13px/1.55 var(--mono); color: var(--ink-2); min-height: 0; }
+.log li { display: grid; grid-template-columns: 104px 76px minmax(0, 1fr); gap: 14px; padding: 5px 0; border-bottom: 1px dashed var(--rule); }
+.log li:last-child { border-bottom: 0; }
+.log .tt { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.log .h { color: var(--ink); font-weight: 500; }
+.log .x { overflow-wrap: anywhere; }
+.log .x b { color: var(--ink); font-weight: 600; }
+.log .x .r { color: var(--navy); font-weight: 600; }
+.log .x .bad { color: oklch(0.50 0.15 30); font-weight: 600; }
+.js .run.armed .log li:not(.hit) { display: none; }
+.log li.hit { animation: logIn 260ms var(--ease); }
+@keyframes logIn { from { transform: translateY(6px); background: var(--navy-soft); } to { transform: none; background: transparent; } }
+.js .run.armed .tag:not(.hit), .js .run.armed .tick:not(.hit) { opacity: 0; }
+.js .run.armed .seg { transition: none; }
+.run .tag, .run .tick { transition: opacity 200ms ease-out; }
+@media (max-width: 760px) {
+  .log li { grid-template-columns: 104px 1fr; gap: 2px 10px; }
+  .log .x { grid-column: 1 / -1; }
+  .replay .top { flex-wrap: wrap; }
 }
 
 /* ---------- pipeline: seven ordered steps, keyed by their story ids */
@@ -186,6 +226,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   *, *::before, *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; }
   .js .run:not(.on) .seg, .js .run:not(.on) .bar900 > i { transform: none; }
   .js .run:not(.on) .tag { opacity: 1; }
+  .js .split .w > span { transform: none; }
+  .js .run.armed .log li:not(.hit) { display: grid; }
+  .js .run.armed .tag, .js .run.armed .tick { opacity: 1; }
 }
 </style>
 </head>
@@ -208,13 +251,13 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 <main id="top">
   <div class="wrap open">
     <p class="label">Capstone Project 1 · Duy Tan University · 2026</p>
-    <h1>Public threat intelligence, <em>enforced on the workstation</em> in seconds.</h1>
+    <h1 class="split">Public threat intelligence, <em>enforced on the workstation</em> in seconds.</h1>
     <p class="deck">ThreatFlow collects indicators of compromise from public feeds, scores them in OpenCTI, ships them through Shuffle SOAR to Wazuh, and blocks the connection on every Windows workstation the moment one of them touches a known threat.</p>
     <div class="logline" role="note" aria-label="A real alert from the 08 Nov 2026 run">
       <b>2026-11-08 16:10:56</b>&nbsp; DESKTOP-DU5Q8PB &nbsp;<span class="k">100200 L12</span>&nbsp; IOC match: ed91e797….exe → 203.202.232.26:14641 &nbsp;<b>[detect 2.7s]</b>
     </div>
     <div class="actions">
-      <a class="btn primary" href="#run">See the measured run ↓</a>
+      <a class="btn primary" href="#run" data-replay>Replay the real attack ↓</a>
       <a class="btn" href="https://github.com/damwan21/threatflow">Source on GitHub ↗</a>
     </div>
   </div>
@@ -223,11 +266,29 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="wrap">
       <div class="head">
         <span class="label">08 Nov 2026 · real malware sample · isolated lab VMs</span>
-        <h2>A real sample reached for its C2 server. Five seconds later it was cut off.</h2>
+        <h2 class="split">A real sample reached for its C2 server. Five seconds later it was cut off.</h2>
         <p>Times are read from the Sysmon event and the Wazuh alerts, not estimated. Both hosts ran the same sample (SHA-256 ed91e797…f7943ae89); its C2 address had been entered in OpenCTI as an indicator.</p>
       </div>
 
       <div class="run tl" id="runchart">
+        <div class="replay">
+          <div class="top">
+            <div>
+              <div class="state" id="rstate"><i></i>Replay · real time, from the logs</div>
+              <div class="clock" aria-hidden="true"><span id="clock">T+ 00.000</span><small>s</small></div>
+            </div>
+            <button type="button" id="replay" aria-controls="runchart">↻ Replay</button>
+          </div>
+          <ol class="log" aria-label="Events of the 08 Nov run, in order">
+            <li data-t="0"><span class="tt">16:10:54.071</span><span class="h">DU5Q8PB</span><span class="x">Sysmon 3 · <b>ed91e797….exe</b> connects to <b>203.202.232.26:14641</b></span></li>
+            <li data-t="0"><span class="tt">16:45:16.116</span><span class="h">B90A8LN</span><span class="x">Sysmon 3 · <b>ed91e797….exe</b> connects to <b>203.202.232.26:14641</b></span></li>
+            <li data-t="0.801"><span class="tt">16:45:16.917</span><span class="h">B90A8LN</span><span class="x"><span class="r">100200 L12</span> IOC match threatflow-ip · alert</span></li>
+            <li data-t="2.712"><span class="tt">16:10:56.783</span><span class="h">DU5Q8PB</span><span class="x"><span class="r">100200 L12</span> IOC match threatflow-ip · alert</span></li>
+            <li data-t="5.648"><span class="tt">16:10:59.719</span><span class="h">DU5Q8PB</span><span class="x"><span class="r">100210</span> block ip 203.202.232.26 · firewall in+out <b>✓ cut off</b></span></li>
+            <li data-t="13.034"><span class="tt">16:45:29.150</span><span class="h">B90A8LN</span><span class="x"><span class="r">100210</span> block ip 203.202.232.26 · firewall in+out <span class="bad">12.2 s after alert, over QA03</span></span></li>
+          </ol>
+        </div>
+
         <div class="scale">
           <div class="axis" aria-hidden="true">
             <span style="left:0%">0 s</span><span style="left:14.286%">2</span><span style="left:28.571%">4</span><span style="left:42.857%">6</span><span style="left:57.143%">8</span><span style="left:71.429%">10</span><span style="left:85.714%">12</span><span style="left:100%">14 s</span>
@@ -237,12 +298,12 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
             <div class="who">DESKTOP-DU5Q8PB<small>Sysmon Event 3 at 16:10:54.071</small></div>
             <div class="lane" role="img" aria-label="Alert after 2.7 seconds, firewall block 2.9 seconds after the alert, 5.6 seconds in total.">
               <div class="target" style="left:90.80%"></div>
-              <div class="seg detect" style="left:0;width:19.371%"></div>
-              <div class="seg block" style="left:19.371%;width:20.971%"></div>
-              <div class="tick" style="left:19.371%"></div>
-              <div class="tick" style="left:40.343%"></div>
-              <div class="tag up" style="left:19.371%">alert +2.7 s</div>
-              <div class="tag" style="left:40.343%">blocked +2.9 s</div>
+              <div class="seg detect" data-a="0" data-b="2.712" style="left:0;width:19.371%"></div>
+              <div class="seg block" data-a="2.712" data-b="5.648" style="left:19.371%;width:20.971%"></div>
+              <div class="tick" data-t="2.712" style="left:19.371%"></div>
+              <div class="tick" data-t="5.648" style="left:40.343%"></div>
+              <div class="tag up" data-t="2.712" style="left:19.371%">alert +2.7 s</div>
+              <div class="tag" data-t="5.648" style="left:40.343%">blocked +2.9 s</div>
             </div>
           </div>
 
@@ -250,12 +311,12 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
             <div class="who">DESKTOP-B90A8LN<small>Sysmon Event 3 at 16:45:16.116</small></div>
             <div class="lane" role="img" aria-label="Alert after 0.8 seconds, firewall block 12.2 seconds after the alert, above the 10 second target.">
               <div class="target" style="left:77.15%"><b>QA03: alert + 10 s</b></div>
-              <div class="seg detect" style="left:0;width:5.721%"></div>
-              <div class="seg block late" style="left:5.721%;width:87.379%"></div>
-              <div class="tick" style="left:5.721%"></div>
-              <div class="tick" style="left:93.100%"></div>
-              <div class="tag up l" style="left:0%">alert +0.8 s</div>
-              <div class="tag r" style="left:93.1%">blocked +12.2 s, over target</div>
+              <div class="seg detect" data-a="0" data-b="0.801" style="left:0;width:5.721%"></div>
+              <div class="seg block late" data-a="0.801" data-b="13.034" style="left:5.721%;width:87.379%"></div>
+              <div class="tick" data-t="0.801" style="left:5.721%"></div>
+              <div class="tick" data-t="13.034" style="left:93.100%"></div>
+              <div class="tag up l" data-t="0.801" style="left:0%">alert +0.8 s</div>
+              <div class="tag r" data-t="13.034" style="left:93.1%">blocked +12.2 s, over target</div>
             </div>
           </div>
         </div>
@@ -275,9 +336,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         </div>
 
         <div class="facts">
-          <div><div class="v">2.7 s</div><div class="d">from the sample's connection to a level-12 alert with process, PID and user.</div></div>
-          <div><div class="v">+2.9 s</div><div class="d">for the workstation to block the C2 address inbound and outbound.</div></div>
-          <div><div class="v">900 s</div><div class="d">later the block expires by itself, so a wrong indicator heals without anyone touching the host.</div></div>
+          <div><div class="v"><span data-count="2.7" data-dec="1">2.7</span> s</div><div class="d">from the sample's connection to a level-12 alert with process, PID and user.</div></div>
+          <div><div class="v">+<span data-count="2.9" data-dec="1">2.9</span> s</div><div class="d">for the workstation to block the C2 address inbound and outbound.</div></div>
+          <div><div class="v"><span data-count="900">900</span> s</div><div class="d">later the block expires by itself, so a wrong indicator heals without anyone touching the host.</div></div>
         </div>
       </div>
     </div>
@@ -287,7 +348,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="wrap">
       <div class="head">
         <span class="label">Seven steps, no analyst in the loop</span>
-        <h2>From a public feed to a firewall rule on the endpoint.</h2>
+        <h2 class="split">From a public feed to a firewall rule on the endpoint.</h2>
       </div>
       <div class="flow">
         <ol class="steps">
@@ -310,7 +371,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="wrap">
       <div class="head">
         <span class="label">Captured from the running system · 11 Dec 2026</span>
-        <h2>The real screens, not mock-ups.</h2>
+        <h2 class="split">The real screens, not mock-ups.</h2>
       </div>
       <div class="screens">
         <figure class="win lead" style="margin:0">
@@ -345,7 +406,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="wrap">
       <div class="head">
         <span class="label">Targets from the requirement document, values from the logs</span>
-        <h2>What was promised, and what was measured.</h2>
+        <h2 class="split">What was promised, and what was measured.</h2>
       </div>
       <table class="ledger">
         <thead><tr><th>ID</th><th>Requirement</th><th>Measured</th></tr></thead>
@@ -355,8 +416,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           <tr><td class="id">QA03</td><td class="what">Median time from the alert to an applied block is 10 s or less.</td><td class="m">2.9 s · <span class="miss">12.2 s</span></td></tr>
           <tr><td class="id">ENF-04</td><td class="what">Every block removes itself after 900 s.</td><td class="m">900 s</td></tr>
           <tr><td class="id">MON-02</td><td class="what">Behaviour rule 100220 flags a program started from a user folder.</td><td class="m">9 alerts, 2 real samples</td></tr>
-          <tr><td class="id">ING-01</td><td class="what">Indicators collected and scored in OpenCTI.</td><td class="m">21,494</td></tr>
-          <tr><td class="id">DIS-03</td><td class="what">Indicators distributed to the endpoints as CDB lists.</td><td class="m">1,206 IP · 16,534 domain</td></tr>
+          <tr><td class="id">ING-01</td><td class="what">Indicators collected and scored in OpenCTI.</td><td class="m"><span data-count="21494">21,494</span></td></tr>
+          <tr><td class="id">DIS-03</td><td class="what">Indicators distributed to the endpoints as CDB lists.</td><td class="m"><span data-count="1206">1,206</span> IP · <span data-count="16534">16,534</span> domain</td></tr>
         </tbody>
       </table>
     </div>
@@ -367,7 +428,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div>
         <div class="head" style="margin-bottom:28px">
           <span class="label">Known limits, stated</span>
-          <h2>What it does not do.</h2>
+          <h2 class="split">What it does not do.</h2>
         </div>
         <ul class="limits">
           <li><b>TC01</b>Matching runs on the Wazuh manager: a workstation that loses its agent connection gets no detection.</li>
@@ -380,12 +441,12 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <div>
         <div class="head" style="margin-bottom:28px">
           <span class="label">Team C1NE.09</span>
-          <h2>Who built it.</h2>
+          <h2 class="split">Who built it.</h2>
         </div>
         <ul class="team">
-          <li><span class="nm">Huỳnh Đông Quang</span><span class="rl">Leader · SOAR and integration</span></li>
+          <li><span class="nm">Huỳnh Đông Quang</span><span class="rl">Leader · Wazuh, Sysmon, malware lab</span></li>
           <li><span class="nm">Lê Công Thái Bảo</span><span class="rl">CTI and OpenCTI</span></li>
-          <li><span class="nm">Trần Đức Trọng</span><span class="rl">Wazuh, Sysmon, malware lab</span></li>
+          <li><span class="nm">Trần Đức Trọng</span><span class="rl">SOAR and integration</span></li>
           <li><span class="nm">Nguyễn Quốc Đạt</span><span class="rl">Enforcement and testing</span></li>
           <li><span class="nm">MSc. Trần Bàn Thạch</span><span class="rl">Mentor</span></li>
         </ul>
@@ -403,16 +464,85 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 </footer>
 
 <script>
-/* The one long hold: the run chart draws once when it enters the view. Without JS, or with reduced
-   motion, the bars are simply there. */
 (function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hasIO = 'IntersectionObserver' in window;
+  function onView(el, fn, th) {
+    if (!hasIO) return fn();
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.disconnect(); fn(); } }); }, { threshold: th || 0.2 });
+    io.observe(el);
+  }
+
+  /* Headings: every word rises out of its own mask (SplitText, React Bits, without GSAP). */
+  document.querySelectorAll('.split').forEach(function (h) {
+    var n = 0;
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) {
+          var frag = document.createDocumentFragment();
+          c.textContent.split(/(\s+)/).forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+            var w = document.createElement('span'); w.className = 'w';
+            var inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', n++);
+            w.appendChild(inner); frag.appendChild(w);
+          });
+          c.parentNode.replaceChild(frag, c);
+        } else if (c.nodeType === 1) walk(c);
+      });
+    })(h);
+    h.setAttribute('aria-label', h.textContent.replace(/\s+/g, ' ').trim());
+    if (reduce) h.classList.add('in'); else onView(h, function () { requestAnimationFrame(function () { h.classList.add('in'); }); }, 0.1);
+  });
+
+  /* Numbers count up once, ease-out (CountUp, React Bits). */
+  document.querySelectorAll('[data-count]').forEach(function (el) {
+    if (reduce) return;
+    var to = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0);
+    var fmt = function (v) { return dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US'); };
+    el.textContent = fmt(0);
+    onView(el, function () {
+      var t0 = performance.now(), dur = 1400;
+      (function tick(now) {
+        var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+        el.textContent = fmt(to * e);
+        if (p < 1) requestAnimationFrame(tick);
+      })(t0);
+    }, 0.6);
+  });
+
+  /* The replay: the 08 Nov run played back at the speed it happened. The clock, the bars and the log
+     are driven by one timestamp, so every frame shows the same instant. */
   var run = document.getElementById('runchart');
   if (!run) return;
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { run.classList.add('on'); return; }
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { run.classList.add('on'); io.disconnect(); } });
-  }, { threshold: 0.35 });
-  io.observe(run);
+  var segs = run.querySelectorAll('.seg[data-a]'), marks = run.querySelectorAll('.log li, .tick[data-t], .tag[data-t]');
+  var clock = document.getElementById('clock'), state = document.getElementById('rstate');
+  var END = 13.034, raf = 0;
+  function draw(t) {
+    clock.textContent = 'T+ ' + (t < 10 ? '0' : '') + t.toFixed(3);
+    segs.forEach(function (s) { var a = +s.dataset.a, b = +s.dataset.b; s.style.transform = 'scaleX(' + Math.max(0, Math.min(1, (t - a) / (b - a))) + ')'; });
+    marks.forEach(function (m) { m.classList.toggle('hit', +m.dataset.t <= t); });
+  }
+  function finish() {
+    draw(END); run.classList.remove('live'); run.classList.add('on');
+    state.innerHTML = '<i></i>Done · <b>both hosts cut off</b> · block lifts after 900 s';
+  }
+  function play() {
+    cancelAnimationFrame(raf);
+    if (reduce) { run.classList.add('armed'); return finish(); }
+    run.classList.remove('on'); run.classList.add('armed', 'live');
+    state.innerHTML = '<i></i>Replaying · real time, from the logs';
+    var t0 = performance.now();
+    (function tick(now) {
+      var t = (now - t0) / 1000;
+      if (t >= END) return finish();
+      draw(t); raf = requestAnimationFrame(tick);
+    })(t0);
+  }
+  run.classList.add('armed'); draw(0);
+  if (reduce) finish(); else onView(run, play, 0.35);
+  document.getElementById('replay').addEventListener('click', play);
+  document.querySelectorAll('[data-replay]').forEach(function (a) { a.addEventListener('click', function () { setTimeout(play, 500); }); });
 })();
 </script>
 </body>
