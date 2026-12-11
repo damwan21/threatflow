@@ -1,0 +1,22 @@
+# secrets and local state
+.env
+*.env
+!*.env.example
+CREDENTIALS.txt
+monitor-credentials.txt
+**/wazuh_indexer_ssl_certs/
+*.pem
+*.key
+# runtime data
+server/shuffle/shuffle-database/
+server/shuffle/shuffle-files/
+server/shuffle/shuffle-apps/
+**/data/
+*.log
+__pycache__/
+*.pyc
+*.bak
+# build artefacts and binaries
+threatflow-client.zip
+*.exe
+*.zip

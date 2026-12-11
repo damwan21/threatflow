@@ -1,0 +1,119 @@
+<!-- ThreatFlow: so khớp telemetry Sysmon với IOC (CDB list do Shuffle đồng bộ từ OpenCTI) -->
+<group name="threatflow,">
+
+  <!-- Sysmon Event 3: máy trạm kết nối tới IP nằm trong danh sách IOC -->
+  <rule id="100200" level="12">
+    <if_group>sysmon_event3</if_group>
+    <list field="win.eventdata.destinationIp" lookup="match_key">etc/lists/threatflow-ip</list>
+    <description>ThreatFlow IOC match: $(win.eventdata.image) kết nối tới IP độc hại $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>ioc_match,ioc_ip,</group>
+  </rule>
+
+  <!-- Sysmon Event 22: máy trạm phân giải domain nằm trong danh sách IOC -->
+  <rule id="100201" level="12">
+    <if_group>sysmon_event_22</if_group>
+    <list field="win.eventdata.queryName" lookup="match_key">etc/lists/threatflow-domain</list>
+    <description>ThreatFlow IOC match: $(win.eventdata.image) truy vấn domain độc hại $(win.eventdata.queryName)</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>ioc_match,ioc_domain,</group>
+  </rule>
+
+  <!-- Kết quả thực thi do script Active Response trên máy trạm gửi về (C:\ProgramData\ThreatFlow\actions.log) -->
+  <rule id="100210" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="threatflow.status">^success$</field>
+    <description>ThreatFlow enforcement: $(threatflow.action) $(threatflow.type) $(threatflow.value) thành công</description>
+    <group>ioc_enforcement,</group>
+  </rule>
+
+  <rule id="100211" level="13">
+    <decoded_as>json</decoded_as>
+    <field name="threatflow.status">^failed$|^skipped$</field>
+    <description>ThreatFlow enforcement: $(threatflow.action) $(threatflow.type) $(threatflow.value) $(threatflow.status) - $(threatflow.reason)</description>
+    <group>ioc_enforcement,</group>
+  </rule>
+
+  <!-- Alert riêng, chỉ cho hành động CHẶN thành công (100210 vẫn phủ unblock) -->
+  <rule id="100212" level="12">
+    <if_sid>100210</if_sid>
+    <field name="threatflow.action">^block$</field>
+    <description>ThreatFlow: IOC blocked - $(threatflow.type) $(threatflow.value) - $(threatflow.reason)</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+    <group>ioc_enforcement,ioc_blocked,</group>
+  </rule>
+
+</group>
+
+<!-- ThreatFlow: phát hiện lúc malware THỰC THI và nơi nó cài persistence.
+     Khác với nhóm trên (so khớp IOC mạng), nhóm này dựa trên hành vi, nên nổ
+     ngay cả khi mẫu chưa kết nối ra ngoài. Chỉ nên bật trên máy lab. -->
+<group name="threatflow,threatflow_exec,">
+
+  <!-- Tiến trình chạy từ thư mục người dùng ghi được: Downloads, Desktop, Temp, Roaming, Public -->
+  <rule id="100220" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)(downloads|desktop|appdata.{1,2}local.{1,2}temp|appdata.{1,2}roaming|users.{1,2}public)</field>
+    <description>ThreatFlow: suspicious process executed - $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+    <group>exec_user_dir,</group>
+  </rule>
+
+  <!-- Bỏ qua PowerShell 7 portable mà analyst tự chạy. Xoá rule này nếu muốn thấy cả nó. -->
+  <rule id="100225" level="0">
+    <if_sid>100220</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)pwsh\.exe$</field>
+    <description>ThreatFlow exec: pwsh.exe do analyst chạy - bỏ qua</description>
+  </rule>
+
+  <!-- Persistence: ghi vào khoá autostart trong registry (Sysmon Event 13) -->
+  <rule id="100221" level="12">
+    <if_group>sysmon_event_13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)currentversion.{1,2}run|winlogon.{1,2}(shell|userinit)|image file execution options</field>
+    <description>ThreatFlow persistence: REGISTRY $(win.eventdata.targetObject) = $(win.eventdata.details) | ghi bởi $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>persistence,persistence_registry,</group>
+  </rule>
+
+  <!-- Persistence: file được tạo trong thư mục Startup (Sysmon Event 11) -->
+  <rule id="100222" level="12">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)programs.{1,2}startup</field>
+    <description>ThreatFlow persistence: STARTUP FOLDER $(win.eventdata.targetFilename) | tạo bởi $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>persistence,persistence_startup,</group>
+  </rule>
+
+  <!-- Persistence: service Windows mới (System channel EventID 7045, rule gốc 61138 level 5) -->
+  <rule id="100223" level="12">
+    <if_sid>61138</if_sid>
+    <description>ThreatFlow persistence: SERVICE "$(win.eventdata.serviceName)" chạy từ $(win.eventdata.imagePath) | startType=$(win.eventdata.startType) account=$(win.eventdata.accountName)</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>persistence,persistence_service,</group>
+  </rule>
+
+  <!-- Persistence: scheduled task mới (Security channel EventID 4698, rule gốc 60228 level 4) -->
+  <rule id="100224" level="12">
+    <if_sid>60228</if_sid>
+    <description>ThreatFlow persistence: SCHEDULED TASK $(win.eventdata.taskName) | tạo bởi $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>persistence,persistence_schtask,</group>
+  </rule>
+
+</group>

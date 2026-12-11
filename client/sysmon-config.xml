@@ -1,0 +1,35 @@
+<!-- ThreatFlow Telemetry: chỉ bật các sự kiện cần cho so khớp IOC và phát hiện persistence -->
+<Sysmon schemaversion="4.50">
+  <HashAlgorithms>sha256</HashAlgorithms>
+  <EventFiltering>
+    <!-- Event 1: tiến trình mới (ngữ cảnh điều tra + rule 100220) -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="exclude" />
+    </RuleGroup>
+    <!-- Event 3: mọi kết nối mạng, trừ kết nối của chính Wazuh agent về server -->
+    <RuleGroup name="" groupRelation="or">
+      <NetworkConnect onmatch="exclude">
+        <Image condition="end with">wazuh-agent.exe</Image>
+      </NetworkConnect>
+    </RuleGroup>
+    <!-- Event 22: mọi DNS query -->
+    <RuleGroup name="" groupRelation="or">
+      <DnsQuery onmatch="exclude" />
+    </RuleGroup>
+    <!-- Event 11: chỉ file được tạo trong thư mục Startup (rule 100222) -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="contains">\Start Menu\Programs\Startup\</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+    <!-- Event 12/13/14: chỉ khoá registry autostart (rule 100221) -->
+    <RuleGroup name="" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains">\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">\Winlogon\Shell</TargetObject>
+        <TargetObject condition="contains">\Winlogon\Userinit</TargetObject>
+        <TargetObject condition="contains">Image File Execution Options</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>

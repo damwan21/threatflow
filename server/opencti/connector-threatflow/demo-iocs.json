@@ -1,0 +1,4 @@
+[
+  {"type": "domain", "value": "neverssl.com", "reliability": 95,
+   "description": "Lab fixture: domain giả lập C2 dùng cho kịch bản demo sinkhole DNS (thực tế là trang HTTP vô hại)"}
+]

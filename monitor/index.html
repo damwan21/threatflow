@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThreatFlow Monitor</title>
+<meta name="description" content="Live operations board for ThreatFlow: endpoint coverage, distributed indicators, detection latency, enforcement.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23060A14'/%3E%3Cpath d='M3 11.5 6.2 4.5l2.1 4.2 1.4-2 3.3 4.8z' fill='%233987E5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Ground and ink: "Reel black and electric blue" (atelier palette-shelf.md),
+     ground tinted off pure black because the house laws forbid #000, and the
+     shelf's #0004EB accent left unused since at 2.22:1 it is a fill, not type.
+     Roles that must carry meaning come from the dataviz palette: blue 400 for
+     magnitude, the reserved status steps for state, each always with its word. */
+  :root {
+    color-scheme: dark;
+    --bg: #060A14;
+    --panel: #0B1120;
+    --panel-2: #0E1628;
+    --ink: #D2E0FF;
+    --muted: #8595BC;
+    --faint: #5A678C;
+    --line: #1B2742;
+    --line-soft: #121C32;
+    --link: #86B6EF;
+    --series: #3987E5;
+    --series-2: #86B6EF;
+    --good: #0CA30C;
+    --warning: #FAB219;
+    --critical: #D03B3B;
+    --sans: Archivo, ui-sans-serif, system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --t: 180ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: #1D3A66; }
+
+  .bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+         padding: 10px clamp(14px, 3vw, 28px); background: rgba(11, 17, 32, 0.93);
+         backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .mark { display: flex; align-items: baseline; gap: 9px; }
+  .mark b { font: 700 15px/1 var(--sans); letter-spacing: 0.02em; }
+  .mark span { font: 500 10px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
+  .bar__right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .meta { font: 500 10.5px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  button.ghost { font: 500 10.5px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+                 color: var(--muted); background: transparent; border: 1px solid var(--line);
+                 border-radius: 5px; padding: 5px 10px; cursor: pointer;
+                 transition: color var(--t), border-color var(--t); }
+  button.ghost:hover, button.ghost:focus-visible { color: var(--ink); border-color: var(--series); }
+  button.ghost[data-busy] { color: var(--series); }
+  :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+
+  .page { padding: clamp(14px, 2.2vw, 20px) clamp(14px, 3vw, 28px) 36px; }
+
+  .notice { display: none; gap: 10px; align-items: baseline; margin-bottom: 14px; padding: 10px 13px;
+            border: 1px solid color-mix(in oklab, var(--warning) 45%, var(--line));
+            background: color-mix(in oklab, var(--warning) 10%, var(--panel)); border-radius: 7px;
+            font-size: 13px; color: var(--ink); }
+  .notice[data-on] { display: flex; }
+  .notice b { font: 500 10.5px/1.6 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--warning); }
+  .notice span { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 13px; }
+  .card { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 15px 17px 16px; }
+  .card--wide { grid-column: 1 / -1; padding-bottom: 8px; }
+  .card__head { display: flex; gap: 10px; align-items: baseline; margin-bottom: 13px; }
+  .card__head h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; margin: 0; }
+  .card__head .meta { margin-left: auto; font-size: 10px; color: var(--faint); }
+
+  .hero { font-family: var(--mono); font-size: 36px; line-height: 1; letter-spacing: -0.035em;
+          font-variant-numeric: tabular-nums; margin: 0 0 7px; }
+  .hero small { font-size: 14px; color: var(--muted); letter-spacing: 0; }
+  .base { margin: 0 0 13px; font: 400 11.5px/1.5 var(--mono); color: var(--muted); }
+  .base b { color: var(--ink); font-weight: 500; }
+  .is-stale .hero { color: var(--faint); }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px 2px; border-radius: 999px;
+          font: 500 10.5px/1.6 var(--mono); letter-spacing: 0.04em; white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill[data-s="critical"] { color: var(--critical); background: color-mix(in oklab, var(--critical) 18%, var(--panel)); }
+  .pill[data-s="warning"] { color: var(--warning); background: color-mix(in oklab, var(--warning) 16%, var(--panel)); }
+  .pill[data-s="good"] { color: var(--good); background: color-mix(in oklab, var(--good) 20%, var(--panel)); }
+  .pill[data-s="idle"] { color: var(--muted); background: var(--panel-2); }
+
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .dot[data-s="ok"] { background: var(--good); }
+  .dot[data-s="idle"] { background: transparent; border: 1px solid var(--faint); }
+  .dot[data-s="unknown"] { background: transparent; border: 1px dashed var(--muted); }
+
+  .split { display: flex; height: 10px; gap: 2px; margin: 2px 0 9px; }
+  .split i { display: block; border-radius: 2px; }
+  .splitkey { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 11.5px/1.5 var(--mono); color: var(--muted); margin: 0 0 11px; }
+  .splitkey b { color: var(--ink); font-weight: 500; }
+  .splitkey i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: baseline;
+             padding: 7px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+  .rows li:last-child { border-bottom: 0; }
+  .rows .rank { font: 500 10px/1.6 var(--mono); color: var(--faint); }
+  .rows .n { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .rows .sub { color: var(--faint); }
+
+  .bars > div { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; margin-bottom: 9px; }
+  .bars > div:last-child { margin-bottom: 0; }
+  .bars .lab { font: 400 11.5px/1.4 var(--mono); color: var(--muted); grid-column: 1 / -1; }
+  .bars .track { height: 6px; border-radius: 2px; background: var(--line-soft); }
+  .bars .fill { display: block; height: 6px; border-radius: 2px; background: var(--series); }
+  .bars .val { font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; }
+  .cols { display: flex; align-items: flex-end; gap: 2px; height: 78px; border-bottom: 1px solid var(--line); }
+  .cols i { flex: 1; background: var(--series); border-radius: 2px 2px 0 0; min-height: 2px; }
+  .cols i[data-zero] { background: var(--line); height: 2px; }
+  .colkey { display: flex; justify-content: space-between; font: 400 10.5px/1.4 var(--mono); color: var(--faint); margin: 7px 0 0; }
+
+  .tbl { max-width: 100%; overflow-x: auto; margin: 0 -17px; padding: 0 17px; }
+  table { border-collapse: collapse; width: 100%; min-width: 680px; }
+  th, td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  thead th { border-bottom: 1px solid var(--line); font: 500 10px/1.4 var(--mono); letter-spacing: 0.08em;
+             text-transform: uppercase; color: var(--faint); }
+  td.m { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  td.id { font-family: var(--mono); font-size: 12px; color: var(--link); white-space: nowrap; }
+  tr.fresh td { background: color-mix(in oklab, var(--series) 13%, var(--panel)); }
+
+  .empty { border: 1px dashed var(--line); border-radius: 7px; padding: 13px; font-size: 13px; color: var(--muted); }
+  .empty b { display: block; font: 500 10px/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; }
+  .err { border: 1px solid var(--critical); border-radius: 7px; padding: 11px 13px; font: 400 12px/1.5 var(--mono);
+         color: var(--critical); background: color-mix(in oklab, var(--critical) 12%, var(--panel)); }
+
+  @media (min-width: 46em) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 72em) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="mark"><b>ThreatFlow</b><span>monitor</span></div>
+  <div class="bar__right">
+    <p class="meta" id="feed-state"><span class="dot" data-s="unknown"></span>connecting</p>
+    <p class="meta" id="feed-age">&mdash;</p>
+    <button class="ghost" type="button" id="refresh">Refresh</button>
+  </div>
+</header>
+
+<main class="page">
+
+  <div class="notice" id="notice"><b>Degraded</b><span id="notice-body"></span></div>
+
+  <div class="grid">
+
+    <section class="card" id="c-coverage">
+      <div class="card__head"><h2>Endpoint coverage</h2><p class="meta" id="m-coverage">&mdash;</p></div>
+      <p class="hero" id="h-agents">&mdash;</p>
+      <p class="base" id="b-agents">loading</p>
+      <div id="d-agents"></div>
+    </section>
+
+    <section class="card" id="c-ioc">
+      <div class="card__head"><h2>Indicators distributed</h2><p class="meta" id="m-ioc">&mdash;</p></div>
+      <p class="hero" id="h-ioc">&mdash;</p>
+      <div id="d-ioc"></div>
+    </section>
+
+    <section class="card" id="c-latency">
+      <div class="card__head"><h2>Detection latency</h2><p class="meta" id="m-latency">&mdash;</p></div>
+      <p class="hero" id="h-latency">&mdash;</p>
+      <p class="base" id="b-latency">target 10 s or less</p>
+      <div id="d-latency"></div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h2>Alerts by rule</h2><p class="meta" id="m-rules">&mdash;</p></div>
+      <div id="d-rules"></div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h2>Matches, last 12 hours</h2><p class="meta" id="m-hours">&mdash;</p></div>
+      <div id="d-hours"></div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h2>Blocks in force</h2><p class="meta" id="m-blocks">&mdash;</p></div>
+      <div id="d-blocks"></div>
+    </section>
+
+    <section class="card card--wide">
+      <div class="card__head"><h2>Alerts</h2><p class="meta" id="m-alerts">&mdash;</p></div>
+      <div id="d-alerts"></div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+document.documentElement.classList.remove('no-js');
+(function () {
+  var REFRESH = 10000, el = function (id) { return document.getElementById(id); };
+  var lastOk = 0, seen = Object.create(null), first = true, timer = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+  function num(n) { return Number(n).toLocaleString('en-US'); }
+  function dot(s) { return '<span class="dot" data-s="' + s + '"></span>'; }
+  function pill(state, label) { return '<span class="pill" data-s="' + state + '">' + esc(label) + '</span>'; }
+  function errBox(sec) { return '<div class="err">' + esc(sec.error) + '</div>'; }
+  function emptyBox(t, b) { return '<div class="empty"><b>' + esc(t) + '</b>' + esc(b) + '</div>'; }
+  function stale(id, on) { el(id).classList.toggle('is-stale', !!on); }
+  function sec(x) { return x || { error: 'missing from the snapshot' }; }
+
+  function ago(epoch) {
+    var s = Math.max(0, Math.round(Date.now() / 1000 - epoch));
+    if (s < 60) return s + 's ago';
+    if (s < 3600) return Math.round(s / 60) + 'm ago';
+    if (s < 86400) return Math.round(s / 3600) + 'h ago';
+    return Math.round(s / 86400) + 'd ago';
+  }
+  function ruleState(id) {
+    if (id === '100211') return ['critical', 'refused'];
+    if (id === '100210') return ['good', 'enforced'];
+    if (id === '100200' || id === '100201') return ['warning', 'match'];
+    return ['idle', 'other'];
+  }
+
+  function barsH(rows, max) {
+    var tone = { warning: 'var(--warning)', good: 'var(--good)', critical: 'var(--critical)' };
+    return '<div class="bars">' + rows.map(function (r) {
+      var pct = max ? Math.max(2, (r.value / max) * 100) : 2;
+      var fill = tone[r.state] ? ';background:' + tone[r.state] : '';
+      return '<div title="' + esc(r.label) + ': ' + r.value + '">'
+        + '<span class="lab">' + esc(r.label) + '</span>'
+        + '<span class="track"><span class="fill" style="width:' + pct + '%' + fill + '"></span></span>'
+        + '<span class="val">' + esc(r.value) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function colsH(buckets) {
+    var max = Math.max.apply(null, buckets.map(function (b) { return b.matches; }).concat([1]));
+    return '<div class="cols" role="img" aria-label="matches per hour over the last twelve hours">'
+      + buckets.map(function (b) {
+        var pct = b.matches ? Math.max(5, (b.matches / max) * 100) : 0;
+        return '<i style="height:' + pct + '%"' + (b.matches ? '' : ' data-zero')
+          + ' title="' + esc(b.hour) + ' UTC: ' + b.matches + ' match' + (b.matches === 1 ? '' : 'es') + '"></i>';
+      }).join('') + '</div>'
+      + '<p class="colkey"><span>' + esc(buckets[0].hour) + ' UTC</span><span>peak ' + max + '/h</span><span>'
+      + esc(buckets[buckets.length - 1].hour) + ' UTC</span></p>';
+  }
+
+  function renderCoverage(ag) {
+    if (ag.error) {
+      el('h-agents').textContent = 'unread'; stale('c-coverage', 1);
+      el('b-agents').textContent = 'the Wazuh API did not answer';
+      el('d-agents').innerHTML = errBox(ag); el('m-coverage').textContent = 'unavailable'; return;
+    }
+    stale('c-coverage', 0);
+    var s = ag.summary || {}, rows = ag.items || [];
+    el('h-agents').innerHTML = (s.active || 0) + ' <small>of ' + (s.total || 0) + ' active</small>';
+    el('b-agents').textContent = (s.disconnected || 0) + ' disconnected · ' + (s.pending || 0)
+      + ' pending · ' + (s.never_connected || 0) + ' never connected';
+    el('m-coverage').textContent = rows.length + ' registered';
+    if (!rows.length) {
+      el('d-agents').innerHTML = emptyBox('no endpoint registered',
+        'Agents enrol on TCP 1515 and appear here within about a minute.');
+      return;
+    }
+    el('d-agents').innerHTML = '<ul class="rows">' + rows.map(function (a, i) {
+      var st = a.status === 'active' ? 'good' : (a.status === 'pending' ? 'idle' : 'critical');
+      return '<li><span class="rank">' + String(i + 1).padStart(2, '0') + '</span>'
+        + '<span>' + esc(a.name) + ' <span class="n sub">' + esc(a.ip || '') + '</span></span>'
+        + pill(st, a.status) + '</li>';
+    }).join('') + '</ul>';
+  }
+
+  function renderIoc(li, ct) {
+    if (li.error) {
+      el('h-ioc').textContent = 'unread'; stale('c-ioc', 1);
+      el('d-ioc').innerHTML = errBox(li); el('m-ioc').textContent = 'unavailable'; return;
+    }
+    stale('c-ioc', 0);
+    var c = li.counts || {}, ip = c['threatflow-ip'], dm = c['threatflow-domain'];
+    if (ip == null || dm == null) {
+      el('h-ioc').textContent = 'unread';
+      el('d-ioc').innerHTML = emptyBox('list unreadable', 'The manager answered but a list count could not be parsed.');
+      return;
+    }
+    var total = ip + dm, pa = total ? (ip / total) * 100 : 50;
+    el('h-ioc').innerHTML = num(total) + ' <small>enforced on every endpoint</small>';
+    el('m-ioc').textContent = 'cdb lists';
+    el('d-ioc').innerHTML =
+      '<div class="split" role="img" aria-label="' + ip + ' addresses and ' + dm + ' domains">'
+      + '<i style="width:' + pa + '%;background:var(--series)"></i>'
+      + '<i style="width:' + (100 - pa) + '%;background:var(--series-2)"></i></div>'
+      + '<p class="splitkey"><span><i style="background:var(--series)"></i>addresses <b>' + num(ip) + '</b></span>'
+      + '<span><i style="background:var(--series-2)"></i>domains <b>' + num(dm) + '</b></span></p>'
+      + (ct.error
+        ? '<p class="base">OpenCTI unavailable: ' + esc(ct.error) + '</p>'
+        : '<p class="base">OpenCTI holds <b>' + num(ct.indicators)
+          + '</b>; only indicators scoring 70 or more are distributed.</p>');
+  }
+
+  function renderLatency(al) {
+    if (al.error) {
+      el('h-latency').textContent = 'unread'; stale('c-latency', 1);
+      el('d-latency').innerHTML = errBox(al); el('m-latency').textContent = 'unavailable'; return;
+    }
+    var samples = (al.items || []).filter(function (a) { return a.detect_seconds != null; }).slice(0, 6).reverse();
+    if (al.detect_median_seconds == null) {
+      stale('c-latency', 1);
+      el('h-latency').textContent = 'no sample';
+      el('b-latency').textContent = 'target 10 s or less';
+      el('m-latency').textContent = '0 samples';
+      el('d-latency').innerHTML = emptyBox('nothing measured yet',
+        'The median appears once a distributed indicator is touched on an endpoint.');
+      return;
+    }
+    stale('c-latency', 0);
+    el('h-latency').innerHTML = al.detect_median_seconds + ' <small>s median</small>';
+    el('b-latency').innerHTML = 'target <b>10 s or less</b> · ' + al.detect_samples + ' sample'
+      + (al.detect_samples === 1 ? '' : 's');
+    el('m-latency').textContent = 'per match';
+    el('d-latency').innerHTML = barsH(samples.map(function (a) {
+      return { label: a.ts.slice(11) + ' UTC', value: a.detect_seconds };
+    }), Math.max.apply(null, samples.map(function (a) { return a.detect_seconds; }).concat([10])));
+  }
+
+  function renderRules(al) {
+    var host = el('d-rules');
+    if (al.error) { host.innerHTML = errBox(al); el('m-rules').textContent = 'unavailable'; return; }
+    var by = al.by_rule || {}, names = {
+      '100200': 'Address match',
+      '100201': 'Domain match',
+      '100210': 'Enforcement succeeded',
+      '100211': 'Enforcement refused'
+    };
+    var rows = Object.keys(names).map(function (id) {
+      return { label: names[id] + '  ·  ' + id, value: by[id] || 0, state: ruleState(id)[0] };
+    });
+    var total = rows.reduce(function (s, r) { return s + r.value; }, 0);
+    el('m-rules').textContent = total + ' records';
+    host.innerHTML = total
+      ? barsH(rows, Math.max.apply(null, rows.map(function (r) { return r.value; })))
+      : emptyBox('no record yet', 'Nothing has matched or been enforced on any endpoint.');
+  }
+
+  function renderHours(al) {
+    var host = el('d-hours');
+    if (al.error) { host.innerHTML = errBox(al); el('m-hours').textContent = 'unavailable'; return; }
+    var b = al.by_hour || [];
+    if (!b.length) { host.innerHTML = emptyBox('no window', 'The alert log could not be bucketed.'); return; }
+    var sum = b.reduce(function (s, x) { return s + x.matches; }, 0);
+    el('m-hours').textContent = sum + ' matches';
+    host.innerHTML = colsH(b);
+  }
+
+  function renderBlocks(al) {
+    var host = el('d-blocks');
+    if (al.error) { host.innerHTML = errBox(al); el('m-blocks').textContent = 'unavailable'; return; }
+    var rows = al.active_blocks || [];
+    el('m-blocks').textContent = rows.length ? rows.length + ' in force' : 'ttl 900 s';
+    host.innerHTML = rows.length
+      ? '<ul class="rows">' + rows.map(function (b, i) {
+          return '<li><span class="rank">' + String(i + 1).padStart(2, '0') + '</span>'
+            + '<span class="n">' + esc(b.value) + '<br><span class="sub">' + esc(b.type || '') + ' · '
+            + esc(b.agent || '') + '</span></span>'
+            + '<span class="n" data-expires="' + b.expires_in + '">' + Math.max(0, b.expires_in) + ' s</span></li>';
+        }).join('') + '</ul>'
+      : emptyBox('nothing blocked', 'A block appears when an endpoint reports rule 100210 and clears itself after 900 s.');
+  }
+
+  function renderAlerts(al) {
+    var host = el('d-alerts');
+    if (al.error) { host.innerHTML = errBox(al); el('m-alerts').textContent = 'unavailable'; return; }
+    var rows = al.items || [], c = al.counts || {};
+    el('m-alerts').textContent = c.scanned
+      ? (c.matches + ' matches · ' + c.enforced + ' enforced · ' + c.refused + ' refused')
+      : 'none yet';
+    if (!rows.length) {
+      host.innerHTML = emptyBox('no alert yet',
+        'An alert appears within seconds of an endpoint touching a distributed indicator.');
+      return;
+    }
+    host.innerHTML = '<div class="tbl"><table><thead><tr><th>When</th><th>Rule</th><th>State</th><th>Endpoint</th><th>Detail</th><th>Detect</th></tr></thead><tbody>'
+      + rows.map(function (a) {
+        var st = ruleState(a.rule), key = a.ts + '|' + a.rule + '|' + a.description;
+        var isNew = !first && !seen[key];
+        seen[key] = 1;
+        return '<tr class="' + (isNew ? 'fresh' : '') + '">'
+          + '<td class="m"' + (a.epoch ? ' data-when="' + a.epoch + '"' : '')
+          + ' title="' + esc(a.ts) + ' UTC">' + esc(a.epoch ? ago(a.epoch) : a.ts) + '</td>'
+          + '<td class="id">' + esc(a.rule) + '</td>'
+          + '<td>' + pill(st[0], st[1]) + '</td>'
+          + '<td>' + esc(a.agent || '—') + '</td>'
+          + '<td>' + esc(a.description) + (a.reason ? ' <span class="m">(' + esc(a.reason) + ')</span>' : '') + '</td>'
+          + '<td class="m">' + (a.detect_seconds == null ? '—' : a.detect_seconds + ' s') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  /* Container health is no longer a card. It still matters, so a service that is
+     not running raises one banner: without it the board would show stale figures
+     with no sign that a source had stopped. */
+  function renderNotice(cn) {
+    var box = el('notice');
+    if (cn.error) {
+      box.setAttribute('data-on', '');
+      el('notice-body').textContent = 'container health unknown: ' + cn.error;
+      return;
+    }
+    var down = (cn.items || []).filter(function (r) { return r.state !== 'up'; });
+    if (!down.length) { box.removeAttribute('data-on'); return; }
+    box.setAttribute('data-on', '');
+    el('notice-body').textContent = down.length + ' service' + (down.length === 1 ? '' : 's')
+      + ' not running, figures may be stale: ' + down.map(function (r) { return r.name; }).join(', ');
+  }
+
+  function render(s) {
+    renderNotice(sec(s.containers));
+    renderCoverage(sec(s.agents));
+    renderIoc(sec(s.lists), sec(s.opencti));
+    renderLatency(sec(s.alerts));
+    renderRules(sec(s.alerts));
+    renderHours(sec(s.alerts));
+    renderBlocks(sec(s.alerts));
+    renderAlerts(sec(s.alerts));
+    first = false;
+  }
+
+  function tick() {
+    if (lastOk) {
+      var secs = Math.round((Date.now() - lastOk) / 1000), old = secs > 30;
+      el('feed-age').textContent = 'updated ' + secs + 's ago';
+      el('feed-state').innerHTML = dot(old ? 'unknown' : 'ok') + (old ? 'stale' : 'live');
+    }
+    var ex = document.querySelectorAll('[data-expires]');
+    for (var i = 0; i < ex.length; i++) {
+      var left = Math.max(0, parseInt(ex[i].getAttribute('data-expires'), 10) - 1);
+      ex[i].setAttribute('data-expires', left);
+      ex[i].textContent = left + ' s';
+    }
+    var wh = document.querySelectorAll('[data-when]');
+    for (var j = 0; j < wh.length; j++) {
+      wh[j].textContent = ago(parseFloat(wh[j].getAttribute('data-when')));
+    }
+  }
+
+  function poll() {
+    var btn = el('refresh');
+    btn.setAttribute('data-busy', '');
+    fetch('/api/state', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) {
+        if (r.status === 401) throw new Error('not signed in — reload and enter the monitor password');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (s) { lastOk = Date.now(); render(s); tick(); })
+      .catch(function (e) {
+        el('feed-state').innerHTML = dot('unknown') + 'collector unreachable';
+        el('feed-age').textContent = String(e.message || e);
+      })
+      .then(function () { btn.removeAttribute('data-busy'); });
+  }
+
+  el('refresh').addEventListener('click', poll);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+  timer = setInterval(function () { if (!document.hidden) poll(); }, REFRESH);
+  poll();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
