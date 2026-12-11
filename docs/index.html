@@ -128,6 +128,34 @@ a:hover { color: var(--ink); }
 #screens .win { box-shadow: 0 30px 60px -30px oklch(0.15 0.05 260 / 0.6); }
 .spark { position: fixed; z-index: 50; width: 2px; height: 10px; border-radius: 1px; pointer-events: none; }
 
+
+/* ---------- coverage: the rule set laid out along the attack, stage by stage */
+.chain { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding-top: 26px; }
+.chain .rail { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--rule); }
+.chain .rail i { position: absolute; inset: 0; background: var(--pop); transform-origin: left; transform: scaleX(0); transition: transform 1400ms var(--ease); }
+.chain .rail::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 9px solid var(--pop); border-right: 0; opacity: 0; transition: opacity 200ms ease-out 1300ms; }
+.chain.in .rail i { transform: none; }
+.chain.in .rail::after { opacity: 1; }
+.stage .sh { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 10px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.stage .sn { font: 600 12px/1 var(--mono); color: var(--pop); }
+.stage .st { font: 700 19px/1.2 var(--sans); }
+.stage .tac { grid-column: 2; font: 400 11px/1.3 var(--mono); color: var(--ink-3); }
+.stage ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rc { position: relative; display: grid; gap: 6px; padding: 16px 16px 14px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 4px; transition: transform 300ms var(--ease), border-color 200ms ease-out, background 200ms ease-out; }
+.rc:hover { transform: translateY(-3px); border-color: var(--ink-3); }
+.rc .rid { font: 600 26px/1 var(--mono); letter-spacing: -0.02em; }
+.rc h3 { margin: 0; font: 600 15.5px/1.35 var(--sans); }
+.rc .src { font: 400 12px/1.45 var(--mono); color: var(--ink-3); }
+.rc .tech { font: 400 12px/1.45 var(--mono); color: var(--ink-2); }
+.rc .tech b { font-weight: 600; color: var(--ink); margin-right: 4px; }
+.rc .fired { justify-self: start; margin-top: 4px; font: 600 11px/1 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; color: var(--pop-ink); background: var(--pop); padding: 5px 7px; border-radius: 2px; }
+.rc.hot { border-color: color-mix(in oklch, var(--pop) 80%, var(--paper)); background: color-mix(in oklch, var(--pop) 9%, var(--paper-2)); }
+.rc.hot .rid { color: var(--pop); }
+.js .chain .stage { opacity: 0; transform: translateY(24px); transition: opacity 500ms ease-out, transform 900ms var(--ease); transition-delay: calc(var(--s) * 220ms + 200ms); }
+.js .chain.in .stage { opacity: 1; transform: none; }
+@media (max-width: 1000px) { .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .chain { grid-template-columns: 1fr; } .chain .rail { display: none; } }
+
 /* ---------- section scaffold */
 section { padding: clamp(64px, 10vh, 120px) 0; border-top: 1px solid var(--rule); }
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: clamp(32px, 5vh, 56px); max-width: 64ch; }
@@ -322,6 +350,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .js .run:not(.on) .tag { opacity: 1; }
   .js .split .w > span { transform: none; }
   .tape .track { animation: none; }
+  .js .chain .stage { opacity: 1; transform: none; }
+  .chain .rail i { transform: none; }
   .js .win.rv > *, .js .win.rv img { clip-path: none; transform: none; }
   .js .run.armed .log li:not(.hit) { display: grid; }
   .js .run.armed .tag, .js .run.armed .tick { opacity: 1; }
@@ -337,7 +367,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <nav aria-label="Sections">
       <a href="#run">The run</a>
       <a href="#pipeline">Pipeline</a>
-      <a href="#screens">Screens</a>
+      <a href="#coverage">Coverage</a>
       <a href="#numbers">Numbers</a>
       <a class="gh" href="https://github.com/damwan21/threatflow">GitHub ↗</a>
     </nav>
@@ -503,33 +533,44 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
   </section>
 
-  <section id="screens" class="t-cobalt">
+  <section id="coverage" class="t-cobalt">
     <div class="wrap">
       <div class="head">
-        <span class="label">Captured from the running system · 11 Dec 2026</span>
-        <h2 class="split">The real screens, not mock-ups.</h2>
+        <span class="label">Wazuh rules 100200–100224 · mapped to MITRE ATT&amp;CK</span>
+        <h2 class="split">What it watches for, from the first click to the C2 call.</h2>
+        <p>Every rule below runs on the manager today. The ones marked in orange have fired on real malware in the lab.</p>
       </div>
-      <div class="screens">
-        <figure class="win lead" style="margin:0">
-          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>Wazuh</b> · Threat Hunting · the 08 Nov run, rules 100200 → 100210</span></div>
-          <img src="img/wazuh-run-nov08.webp" width="1600" height="955" loading="lazy" alt="Wazuh Threat Hunting showing the 08 Nov 2026 alerts: IOC match on two hosts, firewall block of 203.202.232.26, and the automatic unblock.">
-        </figure>
-        <figure class="win wide" style="margin:0">
-          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>OpenCTI</b> · Indicators labelled threatflow-ip / threatflow-domain</span></div>
-          <img src="img/opencti-indicators.webp" width="1600" height="955" loading="lazy" alt="OpenCTI indicator list with ThreatFlow labels, about 21,500 indicators.">
-        </figure>
-        <figure class="win narrow" style="margin:0">
-          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>Shuffle</b> · "ThreatFlow IOC Sync" runs</span></div>
-          <img src="img/shuffle-runs.webp" width="1600" height="955" loading="lazy" alt="Shuffle workflow execution history, a reconciliation run every five minutes.">
-        </figure>
-        <figure class="win half" style="margin:0">
-          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>OpenCTI</b> · one indicator with its score explained</span></div>
-          <img src="img/opencti-indicator.webp" width="1600" height="955" loading="lazy" alt="An OpenCTI indicator whose description shows its sources and how its Threat Score was computed.">
-        </figure>
-        <figure class="win half" style="margin:0">
-          <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t"><b>Wazuh</b> · the ThreatFlow rule set on the manager</span></div>
-          <img src="img/wazuh-rules.webp" width="1600" height="955" loading="lazy" alt="Wazuh rules list filtered on ThreatFlow: 100200, 100201, 100210 to 100212 and the behaviour and persistence rules 100220 to 100224.">
-        </figure>
+      <div class="chain" id="chain">
+        <div class="rail" aria-hidden="true"><i></i></div>
+        <div class="stage" style="--s:0">
+          <div class="sh"><span class="sn">01</span><span class="st">Execution</span><span class="tac">TA0002</span></div>
+          <ul>
+            <li class="rc hot"><span class="rid">100220</span><h3>Program started from a user folder</h3><span class="src">Sysmon 1 · Downloads, Desktop, Temp, AppData, Public</span><span class="tech"><b>T1204.002</b> User Execution: Malicious File</span><span class="fired">real malware · 11 Dec</span></li>
+          </ul>
+        </div>
+        <div class="stage" style="--s:1">
+          <div class="sh"><span class="sn">02</span><span class="st">Persistence</span><span class="tac">TA0003</span></div>
+          <ul>
+            <li class="rc"><span class="rid">100221</span><h3>Autorun registry key written</h3><span class="src">Sysmon 13 · Run, Winlogon, IFEO</span><span class="tech"><b>T1547.001</b> Registry Run Keys</span></li>
+            <li class="rc"><span class="rid">100222</span><h3>File dropped in a Startup folder</h3><span class="src">Sysmon 11</span><span class="tech"><b>T1547.001</b> Startup Folder</span></li>
+            <li class="rc"><span class="rid">100223</span><h3>New Windows service installed</h3><span class="src">System 7045</span><span class="tech"><b>T1543.003</b> Windows Service</span></li>
+            <li class="rc"><span class="rid">100224</span><h3>New scheduled task</h3><span class="src">Security 4698</span><span class="tech"><b>T1053.005</b> Scheduled Task</span></li>
+          </ul>
+        </div>
+        <div class="stage" style="--s:2">
+          <div class="sh"><span class="sn">03</span><span class="st">Command &amp; Control</span><span class="tac">TA0011</span></div>
+          <ul>
+            <li class="rc hot"><span class="rid">100200</span><h3>Connection to an IOC address</h3><span class="src">Sysmon 3 · CDB threatflow-ip</span><span class="tech"><b>T1071</b> Application Layer Protocol</span><span class="fired">real malware · 08 Nov</span></li>
+            <li class="rc hot"><span class="rid">100201</span><h3>DNS query for an IOC domain</h3><span class="src">Sysmon 22 · CDB threatflow-domain</span><span class="tech"><b>T1071.004</b> DNS</span><span class="fired">real malware · 08 Nov</span></li>
+          </ul>
+        </div>
+        <div class="stage" style="--s:3">
+          <div class="sh"><span class="sn">04</span><span class="st">Response</span><span class="tac">Active Response</span></div>
+          <ul>
+            <li class="rc hot"><span class="rid">100210</span><h3>Block applied: firewall in + out, hosts sinkhole, kill and quarantine</h3><span class="src">threatflow-block.ps1 · TTL&nbsp;900&nbsp;s</span><span class="tech"><b>ENF-01</b> Automatic block</span><span class="fired">real malware · 08 Nov</span></li>
+            <li class="rc"><span class="rid">100211</span><h3>Block failed or skipped, raised to the SOC</h3><span class="src">threatflow-block.ps1</span><span class="tech"><b>ENF-03</b> Reported back</span></li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
@@ -691,6 +732,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       }
     });
   });
+
+
+  /* Coverage board: the rail draws along the attack, then each stage arrives in order. */
+  var chain = document.getElementById('chain');
+  if (chain) { if (reduce) chain.classList.add('in'); else onView(chain, function () { chain.classList.add('in'); }, 0.15); }
 
   /* Pipeline diagram: one indicator travels the real path; the step it is on lights in the list. */
   (function () {
