@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="lime">
 <head>
 <meta charset="utf-8">
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');if(['lime','ember','violet'].indexOf(t)>=0)document.documentElement.dataset.theme=t;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ThreatFlow · Threat intelligence, enforced on the workstation</title>
 <meta name="description" content="ThreatFlow (C1NE.09, Duy Tan University): an automated pipeline that takes public threat intelligence from OpenCTI through Shuffle SOAR and Wazuh to a blocked connection on a Windows workstation, measured on real malware.">
@@ -37,7 +38,24 @@
 /* Cobalt field and signal yellow (palette shelf): the cobalt is a surface, never a text colour; the
    yellow is a block or text on the night ground only. Three grounds share one set of roles. */
 .t-cobalt { --paper: var(--cobalt); --paper-2: oklch(0.60 0.19 254); --rule: oklch(0.15 0.015 260 / 0.28); --ink: oklch(0.178 0.008 260); --ink-2: oklch(0.19 0.015 260); --ink-3: oklch(0.21 0.03 260); --navy: oklch(0.178 0.008 260); --bad: oklch(0.32 0.14 30); }
-.t-night { --paper: oklch(0.165 0.02 262); --paper-2: oklch(0.205 0.024 262); --rule: oklch(0.33 0.03 262); --ink: oklch(0.965 0.008 250); --ink-2: oklch(0.82 0.015 250); --ink-3: oklch(0.68 0.02 250); --navy: var(--yellow); --bad: oklch(0.72 0.17 35); }
+.t-night { --paper: oklch(0.165 0.02 262); --paper-2: oklch(0.205 0.024 262); --rule: oklch(0.33 0.03 262); --ink: oklch(0.965 0.008 250); --ink-2: oklch(0.82 0.015 250); --ink-3: oklch(0.68 0.02 250); --navy: var(--pop); --bad: oklch(0.72 0.17 35); }
+
+/* Three candidate palettes from the shelf, picked by ?theme=lime|ember|violet. Each sets the same roles:
+   the light ground (:root), the feature ground (.t-cobalt: hero and screens) and the night ground. */
+html[data-theme=lime] { --pop: oklch(0.928 0.222 124.7); --pop-ink: oklch(0.145 0.004 125); --glow: oklch(0.928 0.222 124.7 / 0.16);
+  --paper: oklch(0.976 0.006 110); --paper-2: oklch(0.948 0.008 110); --rule: oklch(0.87 0.01 110); --ink: oklch(0.17 0.004 125); --ink-2: oklch(0.38 0.01 250); --ink-3: oklch(0.50 0.012 250); --navy: oklch(0.45 0.13 135); --bad: oklch(0.53 0.19 30); }
+html[data-theme=lime] .t-cobalt { --paper: oklch(0.145 0.004 125); --paper-2: oklch(0.20 0.006 125); --rule: oklch(0.32 0.008 125); --ink: oklch(0.974 0.008 106.5); --ink-2: oklch(0.854 0.011 243.7); --ink-3: oklch(0.72 0.012 250); --navy: var(--pop); --bad: oklch(0.74 0.16 35); }
+html[data-theme=lime] .t-night { --paper: oklch(0.19 0.005 125); --paper-2: oklch(0.235 0.006 125); --rule: oklch(0.34 0.008 125); --ink: oklch(0.974 0.008 106.5); --ink-2: oklch(0.854 0.011 243.7); --ink-3: oklch(0.70 0.012 250); --navy: var(--pop); --bad: oklch(0.74 0.16 35); }
+
+html[data-theme=ember] { --pop: oklch(0.695 0.205 43.2); --pop-ink: oklch(0.13 0.01 40); --glow: oklch(0.695 0.205 43.2 / 0.22);
+  --paper: oklch(0.975 0.006 70); --paper-2: oklch(0.945 0.012 65); --rule: oklch(0.86 0.014 60); --ink: oklch(0.17 0.01 40); --ink-2: oklch(0.38 0.015 45); --ink-3: oklch(0.50 0.015 45); --navy: oklch(0.53 0.18 42); --bad: oklch(0.50 0.19 28); }
+html[data-theme=ember] .t-cobalt { --paper: oklch(0.13 0.006 40); --paper-2: oklch(0.212 0.043 256.5); --rule: oklch(0.358 0.073 252.9); --ink: oklch(0.975 0.006 70); --ink-2: oklch(0.85 0.015 60); --ink-3: oklch(0.72 0.015 60); --navy: var(--pop); --bad: oklch(0.78 0.14 60); }
+html[data-theme=ember] .t-night { --paper: oklch(0.212 0.043 256.5); --paper-2: oklch(0.26 0.05 256); --rule: oklch(0.358 0.073 252.9); --ink: oklch(0.975 0.006 70); --ink-2: oklch(0.85 0.015 60); --ink-3: oklch(0.72 0.02 250); --navy: var(--pop); --bad: oklch(0.78 0.14 60); }
+
+html[data-theme=violet] { --pop: oklch(0.585 0.231 278.7); --pop-ink: oklch(0.99 0.005 280); --glow: oklch(0.585 0.231 278.7 / 0.30);
+  --paper: oklch(0.975 0.008 280); --paper-2: oklch(0.945 0.015 280); --rule: oklch(0.87 0.02 280); --ink: oklch(0.17 0.04 275); --ink-2: oklch(0.38 0.04 275); --ink-3: oklch(0.50 0.035 275); --navy: oklch(0.50 0.22 279); --bad: oklch(0.53 0.19 25); }
+html[data-theme=violet] .t-cobalt { --paper: oklch(0.137 0.048 272.5); --paper-2: oklch(0.19 0.055 272); --rule: oklch(0.32 0.06 275); --ink: oklch(0.985 0.004 280); --ink-2: oklch(0.85 0.03 280); --ink-3: oklch(0.72 0.04 280); --navy: oklch(0.80 0.12 282); --bad: oklch(0.75 0.15 25); }
+html[data-theme=violet] .t-night { --paper: oklch(0.175 0.05 272); --paper-2: oklch(0.22 0.055 272); --rule: oklch(0.34 0.06 275); --ink: oklch(0.985 0.004 280); --ink-2: oklch(0.85 0.03 280); --ink-3: oklch(0.72 0.04 280); --navy: oklch(0.80 0.12 282); --bad: oklch(0.75 0.15 25); }
 section, .hero, footer, .bar { background: var(--paper); color: var(--ink); }
 .bar { background: color-mix(in oklch, var(--paper) 94%, transparent); backdrop-filter: saturate(1.2); }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -52,7 +70,7 @@ a:hover { color: var(--ink); }
 
 /* ---------- top bar */
 .bar { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--rule); }
-.bar .prog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--yellow); transform-origin: left; transform: scaleX(0); }
+.bar .prog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--pop); transform-origin: left; transform: scaleX(0); }
 .bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
 .bar .id { font: 600 13px/1 var(--mono); letter-spacing: 0.06em; color: var(--ink); text-decoration: none; }
 .bar .id span { color: var(--ink-3); font-weight: 400; }
@@ -75,7 +93,7 @@ a:hover { color: var(--ink); }
 .btn { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; font: 600 14px/1 var(--mono); letter-spacing: 0.02em; text-decoration: none; border: 1px solid var(--ink); border-radius: 3px; color: var(--ink); background: transparent; transition: background 200ms ease-out, color 200ms ease-out, transform 200ms var(--ease); }
 .btn:hover { background: var(--ink); color: var(--paper); }
 .btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--yellow); }
+.btn.primary { background: var(--pop); border-color: var(--pop); color: var(--pop-ink); }
 .btn.primary:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn { will-change: transform; }
 
@@ -86,19 +104,20 @@ a:hover { color: var(--ink); }
 .hstat { margin-top: 8px; }
 @media (min-width: 1100px) { .hero .o-sub { grid-template-columns: minmax(0, 1fr) 320px; gap: 72px; } }
 .hero .label { color: var(--ink-2); }
-.hero h1 em { color: var(--ink); background: linear-gradient(var(--yellow), var(--yellow)) left 62% / 0% 78% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 0.08em; margin: 0 -0.04em; transition: background-size 900ms var(--ease) 900ms; }
+.hero h1 em { color: var(--pop-ink); background: linear-gradient(var(--pop), var(--pop)) left 62% / 0% 78% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 0.08em; margin: 0 -0.04em; transition: background-size 900ms var(--ease) 900ms; }
 .js .hero h1.in em, html:not(.js) .hero h1 em { background-size: 100% 78%; }
 .hero .deck { color: var(--ink-2); }
 .hero .logline { border-color: var(--rule); color: var(--ink-2); }
-.hero .logline .k { color: var(--ink); background: var(--yellow); padding: 1px 5px; }
+.hero .logline .k { color: var(--pop-ink); background: var(--pop); padding: 1px 5px; }
 .hstat { border-top: 2px solid var(--ink); padding-top: 14px; }
 .hstat .big { font: 600 clamp(88px, 12vw, 150px)/0.9 var(--mono); letter-spacing: -0.06em; margin: 12px 0 10px; font-variant-numeric: tabular-nums; }
 .hstat .big small { font-size: 0.32em; letter-spacing: 0; margin-left: 6px; }
 .hstat p { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 30ch; }
-.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(600px circle at var(--mx, 70%) var(--my, 30%), oklch(0.75 0.16 240 / 0.55), transparent 60%); mix-blend-mode: soft-light; transition: opacity 400ms ease-out; }
+.hero > .wrap { position: relative; z-index: 1; }
+.hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(640px circle at var(--mx, 75%) var(--my, 30%), var(--glow), transparent 62%); transition: opacity 400ms ease-out; }
 
 /* ---------- the tape: a yellow band across the seam, running the stack (LogoLoop, React Bits) */
-.tape { position: relative; z-index: 3; margin: -22px -20px -22px; transform: rotate(-1.6deg); background: var(--yellow); color: oklch(0.15 0.015 260); border-block: 2px solid oklch(0.15 0.015 260); overflow: hidden; }
+.tape { position: relative; z-index: 3; margin: -22px -20px -22px; transform: rotate(-1.6deg); background: var(--pop); color: var(--pop-ink); border-block: 2px solid var(--pop-ink); overflow: hidden; }
 .tape .track { display: flex; width: max-content; animation: tape 38s linear infinite; }
 .tape span { font: 600 15px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 16px 0 14px; white-space: nowrap; }
 .tape span::after { content: "✦"; margin: 0 28px; }
@@ -180,7 +199,7 @@ section { padding: clamp(64px, 10vh, 120px) 0; border-top: 1px solid var(--rule)
 .js .split.in .w > span { transform: none; }
 
 /* ---------- replay console: the 08 Nov run, played back in real time */
-.replay { border: 1px solid var(--rule); background: var(--paper-2); box-shadow: 0 30px 80px -40px oklch(0.65 0.19 252 / 0.45); }
+.replay { border: 1px solid var(--rule); background: var(--paper-2); box-shadow: 0 30px 80px -40px var(--glow); }
 .replay .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
 .replay .clock { font: 600 clamp(30px, 4.6vw, 52px)/1 var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .replay .clock small { font-size: 0.42em; font-weight: 500; color: var(--ink-3); letter-spacing: 0; margin-left: 6px; }
@@ -193,7 +212,7 @@ section { padding: clamp(64px, 10vh, 120px) 0; border-top: 1px solid var(--rule)
 .replay button:hover { background: var(--ink); color: var(--paper); }
 .replay button:active { transform: scale(0.97); }
 .log { list-style: none; margin: 0; padding: 10px 18px 14px; font: 400 13px/1.55 var(--mono); color: var(--ink-2); min-height: 0; }
-.log li { display: grid; grid-template-columns: 104px 76px minmax(0, 1fr); gap: 14px; padding: 5px 0; border-bottom: 1px dashed var(--rule); }
+.log li { display: grid; grid-template-columns: 104px 92px minmax(0, 1fr); gap: 14px; padding: 5px 0; border-bottom: 1px dashed var(--rule); }
 .log li:last-child { border-bottom: 0; }
 .log .tt { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .log .h { color: var(--ink); font-weight: 500; }
@@ -341,7 +360,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <div class="o-sub"><div>
     <p class="deck">ThreatFlow collects indicators of compromise from public feeds, scores them in OpenCTI, ships them through Shuffle SOAR to Wazuh, and blocks the connection on every Windows workstation the moment one of them touches a known threat.</p>
     <div class="logline" role="note" aria-label="A real alert from the 08 Nov 2026 run">
-      <b>2026-11-08 16:10:56</b>&nbsp; DESKTOP-DU5Q8PB &nbsp;<span class="k">100200 L12</span>&nbsp; IOC match: ed91e797….exe → 203.202.232.26:14641 &nbsp;<b>[detect 2.7s]</b>
+      <b>2026-11-08 16:10:56</b>&nbsp; Finance PC &nbsp;<span class="k">100200 L12</span>&nbsp; IOC match: ed91e797….exe → 203.202.232.26:14641 &nbsp;<b>[detect 2.7s]</b>
     </div>
     <div class="actions">
       <a class="btn primary" href="#run" data-replay>Replay the real attack ↓</a>
@@ -374,12 +393,12 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
             <button type="button" id="replay" aria-controls="runchart">↻ Replay</button>
           </div>
           <ol class="log" aria-label="Events of the 08 Nov run, in order">
-            <li data-t="0"><span class="tt">16:10:54.071</span><span class="h">DU5Q8PB</span><span class="x">Sysmon 3 · <b>ed91e797….exe</b> connects to <b>203.202.232.26:14641</b></span></li>
-            <li data-t="0"><span class="tt">16:45:16.116</span><span class="h">B90A8LN</span><span class="x">Sysmon 3 · <b>ed91e797….exe</b> connects to <b>203.202.232.26:14641</b></span></li>
-            <li data-t="0.801"><span class="tt">16:45:16.917</span><span class="h">B90A8LN</span><span class="x"><span class="r">100200 L12</span> IOC match threatflow-ip · alert</span></li>
-            <li data-t="2.712"><span class="tt">16:10:56.783</span><span class="h">DU5Q8PB</span><span class="x"><span class="r">100200 L12</span> IOC match threatflow-ip · alert</span></li>
-            <li data-t="5.648"><span class="tt">16:10:59.719</span><span class="h">DU5Q8PB</span><span class="x"><span class="r">100210</span> block ip 203.202.232.26 · firewall in+out <b>✓ cut off</b></span></li>
-            <li data-t="13.034"><span class="tt">16:45:29.150</span><span class="h">B90A8LN</span><span class="x"><span class="r">100210</span> block ip 203.202.232.26 · firewall in+out <span class="bad">12.2 s after alert, over QA03</span></span></li>
+            <li data-t="0"><span class="tt">16:10:54.071</span><span class="h">Finance PC</span><span class="x">Sysmon 3 · <b>ed91e797….exe</b> connects to <b>203.202.232.26:14641</b></span></li>
+            <li data-t="0"><span class="tt">16:45:16.116</span><span class="h">HR Laptop</span><span class="x">Sysmon 3 · <b>ed91e797….exe</b> connects to <b>203.202.232.26:14641</b></span></li>
+            <li data-t="0.801"><span class="tt">16:45:16.917</span><span class="h">HR Laptop</span><span class="x"><span class="r">100200 L12</span> IOC match threatflow-ip · alert</span></li>
+            <li data-t="2.712"><span class="tt">16:10:56.783</span><span class="h">Finance PC</span><span class="x"><span class="r">100200 L12</span> IOC match threatflow-ip · alert</span></li>
+            <li data-t="5.648"><span class="tt">16:10:59.719</span><span class="h">Finance PC</span><span class="x"><span class="r">100210</span> block ip 203.202.232.26 · firewall in+out <b>✓ cut off</b></span></li>
+            <li data-t="13.034"><span class="tt">16:45:29.150</span><span class="h">HR Laptop</span><span class="x"><span class="r">100210</span> block ip 203.202.232.26 · firewall in+out <span class="bad">12.2 s after alert, over QA03</span></span></li>
           </ol>
         </div>
 
@@ -389,7 +408,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           </div>
 
           <div class="row">
-            <div class="who">DESKTOP-DU5Q8PB<small>Sysmon Event 3 at 16:10:54.071</small></div>
+            <div class="who">Finance PC<small>Sysmon Event 3 at 16:10:54.071</small></div>
             <div class="lane" role="img" aria-label="Alert after 2.7 seconds, firewall block 2.9 seconds after the alert, 5.6 seconds in total.">
               <div class="target" style="left:90.80%"></div>
               <div class="seg detect" data-a="0" data-b="2.712" style="left:0;width:19.371%"></div>
@@ -402,7 +421,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
           </div>
 
           <div class="row">
-            <div class="who">DESKTOP-B90A8LN<small>Sysmon Event 3 at 16:45:16.116</small></div>
+            <div class="who">HR Laptop<small>Sysmon Event 3 at 16:45:16.116</small></div>
             <div class="lane" role="img" aria-label="Alert after 0.8 seconds, firewall block 12.2 seconds after the alert, above the 10 second target.">
               <div class="target" style="left:77.15%"><b>QA03: alert + 10 s</b></div>
               <div class="seg detect" data-a="0" data-b="0.801" style="left:0;width:5.721%"></div>
@@ -671,7 +690,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     b.addEventListener('click', function (e) {
       if (reduce) return;
       var col = getComputedStyle(b).getPropertyValue('--navy').trim() || 'currentColor';
-      if (b.closest('.t-cobalt')) col = 'var(--yellow)';
+      if (b.closest('.t-cobalt')) col = 'var(--pop)';
       for (var i = 0; i < 8; i++) {
         var sp = document.createElement('i'); sp.className = 'spark'; sp.style.background = col;
         sp.style.left = e.clientX + 'px'; sp.style.top = e.clientY + 'px'; document.body.appendChild(sp);
