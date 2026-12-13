@@ -3,7 +3,7 @@
 Threat Intelligence Pipeline for Automated IOC Alerting and Blocking in a Simulated Enterprise Network.
 Capstone Project 1, International School, Duy Tan University.
 
-Project page: https://damwan21.github.io/threatflow/ (served from `docs/` by GitHub Pages).
+Project page: https://threatflow-site.vercel.app/ (source in `site/`, deployed by Vercel). The old GitHub Pages address redirects there.
 
 ThreatFlow moves public threat intelligence to every Windows workstation and blocks the threat there:
 
