@@ -1,15 +1,21 @@
 ===============================================================================
- THREATFLOW - MA NGUON (C1NE.09)
- Threat Intelligence Pipeline for Automated IOC Alerting and Blocking
- in a Simulated Enterprise Network
- Capstone Project 1 - International School, Duy Tan University
+   ______  __  __  ___    _    ____  ____  _____  _     ___        __
+  /_  __/ / / / / /   |  /   |/ __ \/ __ \/ ___/ | |   / / /   ____/ /__
+   / /   / /_/ / / /| | / /| |/ /_/ / /_/ / __/  | |  / / /   / __  / _ \
+  / /   / __  / / ___ |/ ___ / _, _/ ____/ /___  | |_/ / /___/ /_/ /  __/
+ /_/   /_/ /_/_/_/  |_/_/  |_/_/ |_/_/    \____/  |___/\____/\____/\___/
+===============================================================================
+   THREATFLOW  *  MA NGUON (C1NE.09)
+   Threat Intelligence Pipeline for Automated IOC Alerting and Blocking
+   in a Simulated Enterprise Network
+   Capstone Project 1 - International School, Duy Tan University
 ===============================================================================
 
 Repo GitHub goc : git@github.com:damwan21/threatflow.git
 Trang gioi thieu : https://threatflow-site.vercel.app/  (ma nguon trong site/)
 
 -------------------------------------------------------------------------------
-1. GIOI THIEU HE THONG
+1. 🎯 GIOI THIEU HE THONG
 -------------------------------------------------------------------------------
 ThreatFlow tu dong dua tinh bao mang (IOC) tu nguon cong khai xuong cac may
 tram Windows va chan moi nguy hiem ngay tren may tram:
@@ -43,7 +49,27 @@ Cac thanh phan:
   - lab-vm/          : gateway INetSim cho lab ma doc co lap
 
 -------------------------------------------------------------------------------
-2. YEU CAU HE THONG
+   SO DO LUONG DU LIEU (PIPELINE)
+
+   +------------------+     +------------------+     +------------------+
+   |  PUBLIC CTI      |     |  OPENCTI 7       |     |  SHUFFLE SOAR    |
+   |  Feodo / ET /    | --> |  normalize       | --> |  score >= 70     |
+   |  IPsum /OpenPhish|     |  dedupe          |     |  write CDB lists |
+   +------------------+     |  Threat Score    |     +---------+--------+
+                            +------------------+               |
+                                                             v (Wazuh API)
+   +------------------+     +------------------+     +------------------+
+   |  WINDOWS 10/11   | <-- |  WAZUH MANAGER   | <-- |  CDB LISTS       |
+   |  Sysmon + agent  |     |  rules 100200/   |     |  threatflow-ip   |
+   |  threatflow-block| --> |  201/220..224    |     |  threatflow-dom  |
+   +------------------+     +------------------+     +------------------+
+             ^  alert level 12 / active response (TTL 900 s)  |
+             +------------------------------------------------+
+
+   Collect -> Score -> Orchestrate -> Distribute -> Detect -> Respond -> Report
+
+-------------------------------------------------------------------------------
+2. 📋 YEU CAU HE THONG
 -------------------------------------------------------------------------------
 Server (Linux, da thu nghiem Ubuntu 22.04 Server x86_64):
   - Docker Engine + Docker Compose plugin (docker compose)
@@ -66,10 +92,11 @@ Tuy chon (lab ma doc that):
     VM Windows 10; xem lab-vm/README.md
 
 -------------------------------------------------------------------------------
-3. CAU TRUC THU MUC
+3. 📁 CAU TRUC THU MUC
 -------------------------------------------------------------------------------
 threatflow/
 |-- readme.txt                 (tai lieu huong dan nay)
+|-- README.md                  (ban trinh bay tren GitHub)
 |-- .gitignore
 |-- client/
 |   |-- install-threatflow.ps1  (cai Sysmon + Wazuh agent + script chan)
@@ -92,7 +119,7 @@ threatflow/
 `-- docs/                       (trang redirect GitHub Pages -> Vercel)
 
 -------------------------------------------------------------------------------
-4. CAI DAT
+4. ⚙️ CAI DAT
 -------------------------------------------------------------------------------
 4.1. Lay ma nguon tu GitHub
     git clone git@github.com:damwan21/threatflow.git
@@ -113,7 +140,7 @@ threatflow/
     sudo sysctl --system
 
 -------------------------------------------------------------------------------
-5. CAU HINH
+5. 🔧 CAU HINH
 -------------------------------------------------------------------------------
 5.1. Bien moi truong .env cho tung stack
     cp server/opencti/.env.example  server/opencti/.env
@@ -159,7 +186,7 @@ threatflow/
     - server/opencti/connector-threatflow/setup_trigger.py (khong can, webhook tu truyen)
 
 -------------------------------------------------------------------------------
-6. TRIEN KHAI SERVER
+6. 🚀 TRIEN KHAI SERVER
 -------------------------------------------------------------------------------
 Chay tat ca lenh trong thu muc server/.
 
@@ -201,7 +228,7 @@ Chay tat ca lenh trong thu muc server/.
     python3 tf.py alerts 20
 
 -------------------------------------------------------------------------------
-7. TRIEN KHAI VA CHAY CLIENT TREN MAY TRAM WINDOWS
+7. 💻 TRIEN KHAI VA CHAY CLIENT TREN MAY TRAM WINDOWS
 -------------------------------------------------------------------------------
 7.1. Chep bo cai sang may tram (PowerShell):
     scp <user>@<SERVER_IP>:~/threatflow/threatflow-client.zip $HOME\Downloads\
@@ -228,7 +255,7 @@ Chay tat ca lenh trong thu muc server/.
     .\demo.ps1 ip          # demo chan IP (neu can)
 
 -------------------------------------------------------------------------------
-8. CHAY MONITOR (BANG THEO DOI TRANG THAI - TUY CHON)
+8. 📊 CHAY MONITOR (BANG THEO DOI TRANG THAI - TUY CHON)
 -------------------------------------------------------------------------------
   Tren server, tai thu muc goc threatflow/:
     nohup python3 monitor/app.py >> monitor/monitor.log 2>&1 &
@@ -240,7 +267,7 @@ Chay tat ca lenh trong thu muc server/.
   Docker, Wazuh API :55000, OpenCTI GraphQL :8080.
 
 -------------------------------------------------------------------------------
-9. VAN HANH VA KIEM THU
+9. 🧪 VAN HANH VA KIEM THU
 -------------------------------------------------------------------------------
 9.1. Dieu khien cac stack (trong server/):
     ./threatflow.sh ps
@@ -272,7 +299,7 @@ Chay tat ca lenh trong thu muc server/.
     - Monitor        : http://<SERVER_IP>:8085
 
 -------------------------------------------------------------------------------
-10. XU LY SU CO THUONG GAP
+10. ⚠️ XU LY SU CO THUONG GAP
 -------------------------------------------------------------------------------
 - Installer bao khong ket noi duoc 1514/1515: mang truong chan port ->
   dung hotspot dien thoai hoac mo firewall.
@@ -286,7 +313,7 @@ Chay tat ca lenh trong thu muc server/.
 - Wazuh Indexer loi max virtual memory: chay lai buoc 4.3.
 
 -------------------------------------------------------------------------------
-11. CAI LAI TU DAU (SERVER)
+11. 🔄 CAI LAI TU DAU (SERVER)
 -------------------------------------------------------------------------------
   cd server
   ./threatflow.sh up -d
@@ -297,7 +324,7 @@ Chay tat ca lenh trong thu muc server/.
   ./make-client-kit.sh
 
 -------------------------------------------------------------------------------
-12. GHI CHU BAO MAT
+12. 🔐 GHI CHU BAO MAT
 -------------------------------------------------------------------------------
 - Khong bao gio commit .env, CREDENTIALS.txt, monitor-credentials.txt hoac
   chung chi (da co trong .gitignore). Moi file .env / CREDENTIALS.txt chi tao
